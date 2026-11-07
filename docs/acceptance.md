@@ -20,7 +20,7 @@ Phase 1仅完成依赖/参考格式/解码路径探针，结果在docs/bootstrap
 
 | 检查ID / 需求 | 输入与操作 | 可判断的通过条件 | 计划检查入口 | 状态 |
 |---|---|---|---|---|
-| AC-01 / FR-001,FR-002 | 10秒合成动画，分别设置720p/1080p、15/30fps及两个码率档 | 画面变化/尺寸/帧率符合设置；无非法包，记录实得码率而非保证瞬时精确 | tests/integration/test_recording.py | Phase 3 合成闭环通过，实际全屏待验证 |
+| AC-01 / FR-001,FR-002 | 10秒合成动画，分别设置720p/1080p、15/30fps及两个码率档 | 画面变化/尺寸/帧率符合设置；无非法包，记录实得码率而非保证瞬时精确 | tests/integration/test_recording.py | Phase 3 合成闭环通过，全屏采集因 WGC 拒绝待补验 |
 | AC-02 / FR-003 | 四格式分别录制和另存，WAV从有声素材导出 | 逐格式容器正确、完整解码；WAV有音频且无视频轨，改后缀不算 | tests/integration/test_formats.py | 未运行 |
 | AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | 未运行 |
 | AC-04 / FR-007 | GUI开始、观察、停止、定位文件 | 状态/有效计时正确，收尾后定位实际生成文件 | tests/acceptance/gui.md | 未运行 |

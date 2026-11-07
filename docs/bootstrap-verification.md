@@ -282,3 +282,11 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 执行器以 Win32 前台窗口标题标记和主显示器物理范围做采集前检查。等待 90 秒后结果为 `fixture_not_foreground`，退出 2。随后检查现存可见窗口也没有找到同标题测试页。WGC 全屏命令未启动，未生成 MP4。
 - 非采集回归 `ctest --test-dir work/build-phase3-clean -C Release -E '^phase3.wgc_test_window$' --output-on-failure` 退出 0，6/6 通过。
 - 证据位于 `work/runs/phase3/t009-20261107-185003-540/capture.log` 和 `work/runs/phase3/t009-followup-regression.log`。T009 技术状态继续待补验。
+
+### T009 单屏全屏实测
+
+- 2026-11-07 18:58:49，主屏前台窗口标题和物理范围均匹配全屏合成页。实际运行 `wpsrecorder_cli.exe --record --duration 6 --output <本次目录>/t009-display.mp4 --res 1280x720 --fps 15 --audio none`。
+- `IGraphicsCaptureItemInterop::CreateForMonitor` 返回 `0x80070005`，CLI 退出 1。未取得帧，未创建 MP4，因此无可核对的解码、画面或哈希结果。此前无法开始录制的就绪问题在本轮已排除。 [Microsoft CreateForMonitor](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createformonitor)
+- 在相同环境编译独立访问探针。STA、MTA 均找到主显示器，`GraphicsCaptureSession::IsSupported()` 均为真，两次 `CreateForMonitor` 都返回 `0x80070005`、退出 1。探针未启动捕获会话。所查图形捕获策略和同意项未返回已配置值，拒绝的具体来源未确定。 [Windows 图形捕获策略](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#letappsaccessgraphicscaptureprogrammatic)
+- 全量命令 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure` 为 6/7，退出 8。唯一失败项 `phase3.wgc_test_window` 在 `CreateForWindow` 返回同一错误。Phase 1、Phase 2、合成 MP4 和 CLI 回归通过。
+- 原始证据在 `work/runs/phase3/t009-20261107-185847-231/` 下的 `capture.log`、`access-probe.log` 和 `policy-readonly.log`。全量回归见 `work/runs/phase3/t009-fullscreen-ctest.log`。
