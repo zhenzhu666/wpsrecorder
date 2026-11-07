@@ -1,0 +1,103 @@
+# Tasks: wpsrecorder 基础 MVP
+
+**Input**: 本目录 spec.md、plan.md、research.md、data-model.md、contracts/cli.md；测试矩阵在 ../../docs/acceptance.md。
+
+**Prerequisites**: 用户下一步明确开始实施。本轮全部任务未开始，不执行下面的代码或测试工作。
+
+**Tests**: 用户要求 TDD。每个非平凡实现必须先运行前置测试确认失败，再最小实现、回归、记录命令与结果、小增量提交。
+格式为checkbox、连续T编号、故事标签和确切文件；测试入口目前都不存在。
+
+## Phase 1: Setup
+
+- [ ] T001 在 work/dependencies/ 固定本项目依赖和来源哈希，完成R1/R2格式及播放探针，将实际版本与结果写入 docs/bootstrap-verification.md，不改旧安装。
+- [ ] T002 建立 src/CMakeLists.txt 和 tests/CMakeLists.txt 的最小C++17/Qt/FFmpeg/GoogleTest构建入口，CTest空壳不能算功能；构建及检查输出保存 work/runs/。
+
+## Phase 2: Foundational
+
+- [ ] T003 先在 tests/unit/options_test.cpp 写非法尺寸/帧率/路径/冲突格式拒绝测试并确认失败；在 tests/unit/session_test.cpp 写并发开始仅一次成功和状态迁移测试。
+- [ ] T004 在 src/recording/options.h、src/recording/session.h、src/support/output_file.cpp 实现 data-model.md 的 RecordingOptions、RecordingSession 约束和不覆盖文件规则，运行T003及旧文件哈希检查。
+
+## Phase 3: User Story 1 - 最薄录制闭环 (P1)
+
+目标：合成输入先证明处理链路，再接干净桌面的原生采集；不是完整MVP。
+
+- [ ] T005 [US1] 在 tests/integration/test_recording.py 写10秒合成画面→MP4检查，断言已知帧序列、可全解码和正确参数；在尚无引擎时确认失败。
+- [ ] T006 [US1] 在 src/recording/encoder.cpp、src/recording/muxer.cpp 实现 send-frame/receive-packet、时间基换算、交织和排空收尾，使用合成帧通过T005，保存依赖版本与输入/输出哈希。
+- [ ] T007 [US1] 在 tests/contract/test_cli.py 写版本、定时录制、后台start/status/stop、空闲JSON、冲突参数和非零错误测试，依据 contracts/cli.md 断言并先确认失败。
+- [ ] T008 [US1] 在 src/cli/main.cpp、src/cli/control_channel.cpp 连接统一会话和后台工作模式，通过T007；验证CLI stdout不混日志、指标来自worker，客户端结束不停止录制。
+- [ ] T009 [US1] 在 tests/integration/test_capture.py 写干净测试窗口内容/动态帧检查，失败后于 src/recording/video_capture.cpp 接入WGC全屏，验证R3及AC-01，不采集未授权桌面。
+
+## Phase 4: User Story 2 - 声音和时间线 (P1)
+
+独立检查：AC-03、AC-06及录制回归。
+
+- [ ] T010 [US2] 在 tests/unit/timeline_test.cpp、tests/integration/test_audio.py 写双音/闪光、none/mic/system/mix、暂停3秒不入成品、设备失效与静音测试，先确认失败。
+- [ ] T011 [US2] 在 src/recording/audio_capture.cpp、src/recording/audio_mixer.cpp 接入WASAPI与重采样混音，单调时钟映射，运行T010并记录起中终同步实测及R4结果。
+- [ ] T012 [US2] 在 src/recording/session.cpp 完成0/3/5秒倒计时、有效时长和暂停切除；以AC-06验证10秒有效内容不含3秒暂停，不用墙钟累计。
+- [ ] T013 [US2] 先在 tests/acceptance/gui.md 写AC-04及关闭/异常退出后CLI接管步骤；在 src/gui/main_window.cpp 连接共享会话、状态计时、停止定位及关闭决策，不生成第二场录制。
+
+## Phase 5: User Story 3 - 范围、截图、设置 (P1)
+
+独立检查：AC-05、AC-07。
+
+- [ ] T014 [US3] 在 tests/acceptance/capture.md 写移动/缩放/DPI/选区/最小化/关闭预期，先记录失败；在 tests/unit/coordinates_test.cpp 写坐标变换断言。
+- [ ] T015 [US3] 在 src/recording/video_capture.cpp、src/gui/region_selector.cpp 实现窗口/区域及明示异常策略，在 src/recording/compositor.cpp 校正光标位置，通过T014。
+- [ ] T016 [US3] 在 tests/acceptance/settings.md 先写截图/重启/同名保护检查；在 src/support/settings.cpp、src/recording/screenshot.cpp 实现显式INI与截图，通过AC-07。
+
+## Phase 6: User Story 4 - 播放、剪辑、五格式 (P1)
+
+独立检查：AC-02、AC-08、AC-09；源文件哈希不变。
+
+- [ ] T017 [US4] 在 tests/integration/test_formats.py 写四视频录制/导出与WAV无视频轨断言、无音轨WAV报错，先失败；结果矩阵保存在 work/runs/formats/。
+- [ ] T018 [US4] 在 src/recording/format_profile.cpp、src/media/export_job.cpp 支持plan.md的格式组合和完整收尾/恢复路径，逐格式全解码，不将MP4结果外推，通过T017。
+- [ ] T019 [US4] 在 tests/acceptance/player.md 先写四格式播放/seek/音量/0.5-1-2倍速/全屏检查；依据R2在 src/media/player.cpp 只保留选定的一套后端，通过AC-08。
+- [ ] T020 [US4] 在 tests/unit/edit_ranges_test.cpp、tests/integration/test_editing.py 写[2,8)裁剪、[0,5)/[5,10)拆分、逆序合并、混参数/缺音轨/非法区间测试，确认失败。
+- [ ] T021 [US4] 在 src/media/editor.cpp、src/media/export_job.cpp 实现区间验证、时间归零、参数规范化与另存，在 src/gui/editor_widget.cpp 接入操作，通过T020及播放器回归。
+
+## Phase 7: User Story 5 - 稳定、安装与基础交付 (P1)
+
+独立检查：AC-10..14，完整B1-B6回归。
+
+- [ ] T022 [US5] 在 tests/integration/test_failures.py 写同名/只读/磁盘写失败、设备占用、并发开始、通信超时、GUI崩溃后接管及残留标记测试，先确认失败。
+- [ ] T023 [US5] 在 src/support/output_file.cpp、src/cli/control_channel.cpp、src/recording/session.cpp 修复失败清理和可恢复收尾，运行T022及逐格式中断矩阵，保护原始输入。
+- [ ] T024 [US5] 在 tests/acceptance/soak.md 固定1080p30至少600秒和20次启停检查，先记录当前证据缺口；测量帧标记、冻结、CPU/RAM趋势并在 docs/acceptance.md 冻结有依据的门槛。
+- [ ] T025 [US5] 在 src/recording/queue.h 及实际瓶颈所属文件实施测量证明必要的有界队列/性能修复，重复T024；不为未来预写GPU层。
+- [ ] T026 [US5] 在 tests/acceptance/package.md 先写干净系统安装与四格式操作步骤；在 src/CMakeLists.txt 和 docs/packaging.md 准备本地部署依赖及安装器说明，完成R8a基础部分，不以进阶模型阻塞MVP，不修改全局PATH。
+- [ ] T027 [US5] 在 tests/acceptance/delivery.md 检查src/docs/README、bin和delivery/exe_cli命名、模型/二进制/样片不入Git；授权真实采集后生成<=180秒sample，记录实际结果。
+
+## Phase 8: MVP 交接闸门
+
+- [ ] T028 汇总 docs/acceptance.md 全部B1-B6证据、未运行/失败项及输入哈希；只有基础全部通过才建立MVP代码检查点，并在 PROJECT_WORKFLOW.md 如实更新，不标用户验收通过。
+- [ ] T029 MVP通过后原生初始化OpenSpec，将已验证行为写入 openspec/specs/，迁移需求-测试映射到有效规范引用，记录 specs/ 产品材料SHA256及冻结说明于 docs/handoff.md；宪法继续有效。
+- [ ] T030 在 docs/handoff.md 记录OpenSpec严格校验和产品回归实际命令、结果；核实私有远程后按授权推送完整MVP里程碑，比较远程/本地SHA，不强推。
+
+## Phase 9: User Stories 6-8 - 交接后的范围路由
+
+以下不是在冻结Spec Kit下实施进阶的授权；交接完成后本清单成为历史，具体增量规范/测试/任务只由OpenSpec管理。
+
+- [ ] T031 [US6] 交接后在 openspec/changes/ 建立AR-001..003的录制增强提案和独立测试任务，覆盖AC-15..17；执行增量规范→测试→实现→严格校验→原生归档。
+- [ ] T032 [US7] 交接后在 openspec/changes/ 建立AR-004..005字幕提案和独立测试任务，覆盖AC-18/19/21及完整离线资源；不得回写冻结specs/。
+- [ ] T033 [US8] 交接后在 openspec/changes/ 建立AR-006配音提案和独立测试任务，覆盖AC-20/21、两音色/速度/音量/混音和超长处理。
+
+## Final Phase: 维护、恢复、统一验收
+
+- [ ] T034 用OpenSpec完成一项实际项目小维护，将失败复现、修复、测试、严格校验和归档写入 docs/maintenance.md，不虚构故障凑步骤。
+- [ ] T035 在 work/recovery/ 旧/新隔离目录配对代码和合成输入实际运行，在 docs/recovery.md 记录版本/哈希/命令与结果；不reset当前工作树。
+- [ ] T036 整理 docs/run.md、docs/verification.md、docs/recovery.md 和 README.md 复用入口，完成全部验收矩阵并带用户统一验收；仅用户明确确认后更新 PROJECT_WORKFLOW.md 为通过并停止。
+
+## Dependencies & Execution Order
+
+T001→T002→T003/T004→US1→US2→US3→US4→US5→T028..030。
+最薄闭环可演示但不叫完整MVP。US4可用固定合成文件独立测试；其他故事在已有最薄链路上增加能力，不破坏旧回归。
+T031..033必须在OpenSpec交接后，以新规范生成可执行任务。T034..036在相关交付后执行。
+
+## Parallel Opportunities
+
+本轮没有并行实施。未来不同文件的失败测试可独立编写，但共享session/capture/export文件的实现顺序执行。
+示例：US4区间单元测试和播放器人工脚本可独立准备；二者都依赖各自固定素材，不能互相假称通过。
+本清单不自动授权派生代理或选择执行方式。
+
+## Implementation Strategy
+
+先验证核心输入→处理→输出，逐增量红绿测试及提交；保持失败现场与独立输入。
+全部基础通过再交接，再做全部进阶；不能用规范校验代替功能，也不能勾选尚未运行的任务。

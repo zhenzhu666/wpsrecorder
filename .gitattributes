@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# Preserve the installed upstream files byte-for-byte for provenance checks.
+.agents/skills/** -text
+.specify/scripts/** -text
+.specify/templates/** -text

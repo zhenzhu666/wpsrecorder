@@ -1,0 +1,110 @@
+[
+  {
+    "path": ".agents/skills/speckit-analyze/SKILL.md",
+    "sha256": "6c06b7a690a319da258f6ca1c62ceb23aa8f19c6c380c59e61939495ee1ef6fc"
+  },
+  {
+    "path": ".agents/skills/speckit-checklist/SKILL.md",
+    "sha256": "69729233def9234d28d6ce091db76f26a47cf9157977b29f71fe15495ba0c3ad"
+  },
+  {
+    "path": ".agents/skills/speckit-clarify/SKILL.md",
+    "sha256": "7ab48fad700cef290edb7328f0d4c603d657aae6dad546e1857333539548a25f"
+  },
+  {
+    "path": ".agents/skills/speckit-constitution/SKILL.md",
+    "sha256": "628cad1d27156f346d43593e5eddf18e996deef5e5335a799b9f37b1cb6513b8"
+  },
+  {
+    "path": ".agents/skills/speckit-converge/SKILL.md",
+    "sha256": "659940932e01db844fe788a9216112e734a82a7b97c00da569757dac0a544dc6"
+  },
+  {
+    "path": ".agents/skills/speckit-implement/SKILL.md",
+    "sha256": "2bad0c1ab373694fe7cf2ce2571c03a469c440c257bf7607d2b0d42aba2324ed"
+  },
+  {
+    "path": ".agents/skills/speckit-plan/SKILL.md",
+    "sha256": "39ac3c74bc727d001b620488d064687d9bd98446953441d77cf3719acc580cd4"
+  },
+  {
+    "path": ".agents/skills/speckit-specify/SKILL.md",
+    "sha256": "a505028de7f6489878696d6656c7d057f3a66119ebb8c0cc82d69fabb7b344ff"
+  },
+  {
+    "path": ".agents/skills/speckit-tasks/SKILL.md",
+    "sha256": "e9a08900e74f31089926f110bc70b57beb568c7155626e25df70d2192df1475f"
+  },
+  {
+    "path": ".agents/skills/speckit-taskstoissues/SKILL.md",
+    "sha256": "a20d5f4ce0c8ed16ee8483c6b371a45db7b60c236b199e3c90708215000cec91"
+  },
+  {
+    "path": ".specify/scripts/powershell/check-prerequisites.ps1",
+    "sha256": "f48e586b57cc049ea83ade5acecb466f861aee4fb444dab54bbafc813222da10"
+  },
+  {
+    "path": ".specify/scripts/powershell/common.ps1",
+    "sha256": "54b59523b13fd8f884ff8b6b4e74fded922cdcc884965ff720392ca64ec1aa47"
+  },
+  {
+    "path": ".specify/scripts/powershell/create-new-feature.ps1",
+    "sha256": "481c7368541a816b1679e5ed65fa9e5aea84b09f8be3a02ff8a340e3b48dd58a"
+  },
+  {
+    "path": ".specify/scripts/powershell/resolve-template.ps1",
+    "sha256": "e49c565a09902e4ebd4b5a51c4e014d5067fdee5b1592f15cb44ef31f430d745"
+  },
+  {
+    "path": ".specify/scripts/powershell/setup-plan.ps1",
+    "sha256": "5939ef98418e8dc8cc722ef53ba359fc814f3d2a9fd7620f04e8d145a7041f1a"
+  },
+  {
+    "path": ".specify/scripts/powershell/setup-tasks.ps1",
+    "sha256": "a1a5002280b3016e5f5b150719eb5442b8505abf325ef266139becde2c070d33"
+  },
+  {
+    "path": ".specify/scripts/python/check_prerequisites.py",
+    "sha256": "367e0e7cf8d384167aa60d2a99ba8d40ef9ca1e49b8a35f3ec44c9c759416600"
+  },
+  {
+    "path": ".specify/scripts/python/common.py",
+    "sha256": "ae2331bc1fd4da497c4e3a36076f7239ae2d2a7766de89bdc2b59711eb9a84b5"
+  },
+  {
+    "path": ".specify/scripts/python/create_new_feature.py",
+    "sha256": "bbea1d8d3c3275fccb4fb02c40a244446657385caf72211c1853376ca78f7295"
+  },
+  {
+    "path": ".specify/scripts/python/resolve_template.py",
+    "sha256": "9e383c7f1e4cdbb2367e390457d5f47839bf96ca76451be87bd89465e638c2f3"
+  },
+  {
+    "path": ".specify/scripts/python/setup_plan.py",
+    "sha256": "3738fbdc16a1418a12079c974208123c815866fc0401060e9c41a37d2c8e9eaa"
+  },
+  {
+    "path": ".specify/scripts/python/setup_tasks.py",
+    "sha256": "124a0a2ea5f213edf90c01b34d9f68d2609b20d1a1964c06106ed91ccb490ae1"
+  },
+  {
+    "path": ".specify/templates/checklist-template.md",
+    "sha256": "70bbc48e884fab372ffb09e83e78ff983e28b69caebf8cd9964a02b6836683ac"
+  },
+  {
+    "path": ".specify/templates/constitution-template.md",
+    "sha256": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3"
+  },
+  {
+    "path": ".specify/templates/plan-template.md",
+    "sha256": "a828ad6206526574ab3fc99be6d0154588cb1c9774c5919d71b81ab5b2dbffa0"
+  },
+  {
+    "path": ".specify/templates/spec-template.md",
+    "sha256": "3945437fc35cd30a5b2bf7beea680337c3516826d3efa5a6b92c4a7eca1ba28e"
+  },
+  {
+    "path": ".specify/templates/tasks-template.md",
+    "sha256": "b0f527d41e546af0c31903e04f9b20965b6b497b573792198f663a64ce128863"
+  }
+]
