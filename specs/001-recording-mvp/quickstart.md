@@ -1,7 +1,6 @@
 # 续作、未来运行与恢复入口
 
-Phase 1已验收；当前仅做Phase 2的T003-T004，不进入Phase 3，尚无录屏GUI/CLI产品。
-可运行的当前命令见 [Phase 2构建入口](../../docs/build-phase2.md)，实际结果见阶段验证报告的Phase 2章节。
+Phase 1 和 Phase 2 已经用户验收。当前复跑命令见 [Phase 3 构建入口](../../docs/build-phase3.md)，实际结果见阶段验证报告。
 
 ## 现在可以核对的材料
 
@@ -15,7 +14,7 @@ python -B .specify/scripts/python/check_prerequisites.py --json --require-spec -
 ```
 
 这里只设当前进程变量，不改全局环境。返回前置材料路径不证明功能完成。
-原生技能 speckit-constitution/specify/plan/tasks 管理MVP；当前不执行 speckit-implement。
+原生 Spec Kit 管理 MVP 需求、计划、任务及实施前置检查。
 状态和当轮实际证据见 PROJECT_WORKFLOW.md 及 docs/bootstrap-verification.md。
 
 ## 用户授权实施后的顺序
@@ -25,21 +24,10 @@ python -B .specify/scripts/python/check_prerequisites.py --json --require-spec -
 3. 依tasks.md扩展，实际测试通过才勾完成；完整B1-B6才是MVP。
 4. 基础通过后才初始化OpenSpec、建立已验证基线与映射、哈希冻结Spec Kit；之后按OpenSpec交付进阶和维护。
 
-## 后续产品验收命令（尚不可运行）
+## 当前构建与验收入口
 
-src/CMakeLists.txt现在构建依赖探针和基础库。下面的产品录制命令仍是计划，不是已执行记录；当前构建应使用Phase 2入口中的完整依赖参数。
-
-```powershell
-cmake -S src -B work/build -A x64
-cmake --build work/build --config Release
-ctest --test-dir work/build -C Release --output-on-failure
-.\bin\wpsrecorder_cli.exe --record --duration 10 --output .\work\runs\demo.mp4 --res 1920x1080 --fps 30 --audio none
-.\bin\wpsrecorder_cli.exe --status
-```
-
-实施时补齐实际依赖参数与产物复制步骤；录制前创建项目内输出父目录并确认测试桌面。
-ffprobe检查容器、流、时长；FFmpeg全解码；再在内置播放器人工核对。不是只检查文件存在。
-真实音视频采集另授权，样片不是用合成编码文件冒充真实录制。
+按 [Phase 3 构建入口](../../docs/build-phase3.md) 复跑。先检查合成媒体结构及完整解码，再验证专用测试窗口。
+真实音视频和全屏测试另行安排授权，真实录制样片单独验收。
 
 ## Git、私有备份和隔离恢复
 
@@ -52,5 +40,5 @@ ffprobe检查容器、流、时长；FFmpeg全解码；再在内置播放器人�
 
 ## 停止与最终验收
 
-Phase 2检查、回归和本地提交完成后停止，交用户阶段验收；不因长期授权进入Phase 3。
+当前 Phase 3 交用户复核。Phase 4 需要新的阶段指令。
 后续运行说明、验证报告、恢复结果和复用入口齐全后带用户统一验收；用户明确通过才更新验收状态，之后停止。

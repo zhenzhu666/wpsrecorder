@@ -244,3 +244,34 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 
 本阶段继续只验收本机串行Release；不扩展多配置/并行部署，不合并main、不推送、不初始化OpenSpec。
 请按build-phase2.md复跑构建及CTest，并核对18项结果和旧文件哈希；用户明确确认后才标Phase 2阶段验收通过，当前停止，不进入Phase 3。
+
+## Phase 3 最薄录制闭环
+
+用户已明确通过 Phase 2，并授权 T005–T009。开工基线为 `fe1bfc4`。使用项目内专用分支 `phase-3-recording`，基线 CTest 4/4 通过。原始日志、合成输入和输出位于 `work/runs/phase3/`。
+
+| 任务 | 实际结果 | 证据 |
+|---|---|---|
+| T005–T006 | 测试先因探针不存在退出 1，随后以 FFmpeg 库完成 BGRA→YUV420P→H.264→MP4。独立 ffprobe 和完整解码通过。 | `red-recording.log`、`green-recording.log`、`recording/recording.json` |
+| T007–T008 | 测试先因 CLI 不存在退出 1。普通 Windows 权限下通过版本、定时录制、空闲与活动 JSON、两客户端并发、停止落盘、立即重启、中文含空格路径、参数与不覆盖检查。 | `red-cli.log`、`cli/cli.json`、`final-cli-repeat.log` |
+| T009 | 测试先因探针不存在退出 1。主显示器 WGC 入口与测试窗口的 D3D11 回读链路已编译。Windows 在 `CreateForWindow` 返回 `0x80070005`，未取得测试帧。保持任务未勾选。 | `red-capture.log`、`wgc-diagnose.log`、`wgc-desktop.log`、`final-ctest.log` |
+
+| 合成输入及设置 | 独立解码与参数核对 | 容器实测码率 |
+|---|---|---:|
+| 1280×720，15 fps，目标 2000 kbps | H.264，150 帧，10.000 秒，逐帧颜色顺序符合预期 | 16,806 bit/s |
+| 1920×1080，30 fps，目标 4000 kbps | H.264，300 帧，10.000 秒，逐帧颜色顺序符合预期 | 56,471 bit/s |
+
+两组输入均是低复杂度纯色切换。码率为实测平均值。两组 BGRA 输入和 MP4 文件的 SHA-256 与实际 FFmpeg 版本记录在 `recording/recording.json`。
+
+### 执行与复核
+
+- MSVC 19.44.35229.0，Windows SDK 10.0.26100.0，Qt 5.15.11，FFmpeg n9.0.2-47-gb204e94e90-20261106。实际构建参数见 [Phase 3 构建入口](build-phase3.md)，版本与配置原始输出见 `environment.txt`、`clean-configure.log`。
+- 原生 Spec Kit `check_prerequisites.py --json --require-spec --require-tasks --include-tasks` 退出 0。文档及阶段回归 `check_regression.py --phase 3` 退出 0，覆盖 17 份文档、29 条本地链接、30 项需求映射与 27 个原生文件哈希。
+- 全新目录配置和 Release 构建退出 0。最终 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure` 为 6/7，退出 8，仅 WGC 一项失败。Phase 1 与 Phase 2 回归均通过。最终 CLI 合约执行 `--repeat until-fail:10`，连续 10/10 通过，退出 0。
+- CLI 的受限运行曾因命名管道权限失败。普通 Windows 权限的并发测试进一步发现 detached 后台继承了调用方输出句柄，关闭继承后，启动命令正常退出且后台持续写帧。复核后还校验命名管道客户端的登录会话。
+- WGC 在受限运行时初始化被拒绝。普通权限下，跨进程和同进程创建纯色窗口均在获取捕获目标时被拒绝。在 Windows 26H2 构建 26300.9711 上，最终探针报告窗口站 `WinSta0`，当前桌面及输入桌面均为 `Default`。已尝试普通可见窗口与等待 DWM 提交。真实主显示器未录制，最低 Windows 版本、DPI、窗口缩放和最小化均未验证。实际采集仍需可用且已授权的合成测试桌面。实现使用 Windows 提供的监视器捕获接口。 [Microsoft CreateForMonitor](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createformonitor)
+
+### 本阶段实现边界
+
+- CLI 的录制模式为静音 H.264/MP4，显式传入输出路径。配置保存、其他格式及音频由各自任务承接。
+- 编码使用恒定帧率时间基。后台状态时长使用单调时钟，帧数来自已写入封装器的包。高负载下的长时间帧率稳定性和异步设备故障交付仍未验证。
+- 用户可复跑合成样例与 CLI 合约检查。T009 需补齐采集结果后再判断 Phase 3 整体验收。Phase 4 尚未授权。

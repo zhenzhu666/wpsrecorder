@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.24)
-project(wpsrecorder_phase1 VERSION 0.0.1 LANGUAGES CXX)
+project(wpsrecorder VERSION 0.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT WIN32 OR NOT MSVC)
-    message(FATAL_ERROR "Phase 1 currently verifies Windows x64 with MSVC only")
+    message(FATAL_ERROR "Use Windows x64 with MSVC")
 endif()
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Use the x64 generator platform")
@@ -61,5 +61,32 @@ target_link_libraries(wpsrecorder_foundation PUBLIC Qt5::Core)
 target_include_directories(wpsrecorder_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(wpsrecorder_foundation PUBLIC /utf-8)
 
-enable_testing()
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tests" "${CMAKE_CURRENT_BINARY_DIR}/tests")
+add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp)
+target_link_libraries(wpsrecorder_recording PUBLIC wpsrecorder_foundation phase1_dependencies)
+
+cmake_host_system_information(RESULT windows_sdk QUERY WINDOWS_REGISTRY
+    "HKLM/SOFTWARE/Microsoft/Windows Kits/Installed Roots" VALUE KitsRoot10 VIEW 32)
+file(TO_CMAKE_PATH "${windows_sdk}" windows_sdk)
+find_path(CPPWINRT_INCLUDE NAMES winrt/Windows.Graphics.Capture.h
+    PATHS "${windows_sdk}/Include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/cppwinrt" NO_DEFAULT_PATH REQUIRED)
+target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp)
+target_include_directories(wpsrecorder_recording PRIVATE "${CPPWINRT_INCLUDE}")
+target_compile_definitions(wpsrecorder_recording PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi windowsapp)
+
+function(add_recorder_cli target)
+    add_executable(${target} cli/main.cpp cli/control_channel.cpp)
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN WPSRECORDER_VERSION="${PROJECT_VERSION}")
+    target_link_libraries(${target} PRIVATE wpsrecorder_recording advapi32 psapi)
+    phase1_runtime(${target})
+endfunction()
+
+add_recorder_cli(wpsrecorder_cli)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_recorder_cli(cli_test_driver)
+    target_compile_definitions(cli_test_driver PRIVATE WPSRECORDER_TEST_CLI)
+
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tests" "${CMAKE_CURRENT_BINARY_DIR}/tests")
+endif()

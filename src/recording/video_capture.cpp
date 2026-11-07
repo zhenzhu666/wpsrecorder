@@ -1,0 +1,132 @@
+#include "video_capture.h"
+#include <windows.h>
+#include <d3d11.h>
+#include <dxgi.h>
+#include <roapi.h>
+#include <windows.graphics.capture.interop.h>
+#include <windows.graphics.directx.direct3d11.interop.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Graphics.Capture.h>
+#include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
+#include <atomic>
+#include <cstring>
+
+namespace wpsrecorder {
+namespace {
+using namespace winrt;
+using namespace winrt::Windows::Graphics::Capture;
+using namespace winrt::Windows::Graphics::DirectX;
+using namespace winrt::Windows::Graphics::DirectX::Direct3D11;
+
+QString captureError(const char* operation, const hresult_error& error) {
+    return QString("%1 (0x%2): %3").arg(QString::fromLatin1(operation))
+        .arg(static_cast<quint32>(error.code().value), 8, 16, QChar('0'))
+        .arg(QString::fromWCharArray(error.message().c_str()));
+}
+}
+
+struct VideoCapture::Impl {
+    const HRESULT apartment = RoInitialize(RO_INIT_MULTITHREADED);
+    com_ptr<ID3D11Device> device;
+    com_ptr<ID3D11DeviceContext> context;
+    com_ptr<ID3D11Texture2D> staging;
+    GraphicsCaptureItem item{nullptr};
+    Direct3D11CaptureFramePool pool{nullptr};
+    GraphicsCaptureSession session{nullptr};
+    winrt::Windows::Graphics::SizeInt32 size{};
+    std::shared_ptr<std::atomic_bool> closed = std::make_shared<std::atomic_bool>(false);
+
+    ~Impl() {
+        try { if (session) session.Close(); } catch (const hresult_error&) {}
+        try { if (pool) pool.Close(); } catch (const hresult_error&) {}
+        session = nullptr;
+        pool = nullptr;
+        item = nullptr;
+        if (SUCCEEDED(apartment)) RoUninitialize();
+    }
+
+    QString open(HMONITOR monitor, HWND window) {
+        const char* operation = "Initialize Windows Graphics Capture";
+        try {
+            if (apartment != RPC_E_CHANGED_MODE) check_hresult(apartment);
+            if (!GraphicsCaptureSession::IsSupported()) return "Windows Graphics Capture is unavailable";
+            auto factory = get_activation_factory<GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
+            operation = window ? "Create capture item for test window" : "Create capture item for monitor";
+            if (window)
+                check_hresult(factory->CreateForWindow(window, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
+            else
+                check_hresult(factory->CreateForMonitor(monitor, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
+            operation = "Prepare D3D11 capture device";
+            size = item.Size();
+            item.Closed([flag = closed](const auto&, const auto&) { *flag = true; });
+            check_hresult(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, device.put(), nullptr, context.put()));
+            com_ptr<IInspectable> inspectable;
+            check_hresult(CreateDirect3D11DeviceFromDXGIDevice(device.as<IDXGIDevice>().get(), inspectable.put()));
+            pool = Direct3D11CaptureFramePool::CreateFreeThreaded(inspectable.as<IDirect3DDevice>(),
+                DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, size);
+            session = pool.CreateCaptureSession(item);
+            operation = "Start Windows Graphics Capture session";
+            session.StartCapture();
+            return {};
+        } catch (const hresult_error& error) {
+            return captureError(operation, error);
+        }
+    }
+
+    QString poll(QImage& image) {
+        try {
+            if (*closed) return "Capture target closed";
+            auto frame = pool.TryGetNextFrame();
+            if (!frame) return {};
+            if (auto newer = pool.TryGetNextFrame()) frame = std::move(newer);
+            const auto content = frame.ContentSize();
+            if (content.Width != size.Width || content.Height != size.Height)
+                return "Capture target size changed during recording";
+            auto access = frame.Surface().as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>();
+            com_ptr<ID3D11Texture2D> texture;
+            check_hresult(access->GetInterface(__uuidof(ID3D11Texture2D), texture.put_void()));
+            if (!staging) {
+                D3D11_TEXTURE2D_DESC description{};
+                texture->GetDesc(&description);
+                description.Usage = D3D11_USAGE_STAGING;
+                description.BindFlags = 0;
+                description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+                description.MiscFlags = 0;
+                check_hresult(device->CreateTexture2D(&description, nullptr, staging.put()));
+            }
+            QImage copy(size.Width, size.Height, QImage::Format_RGB32);
+            if (copy.isNull()) return "Cannot allocate captured frame";
+            context->CopyResource(staging.get(), texture.get());
+            D3D11_MAPPED_SUBRESOURCE mapped{};
+            check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
+            for (int row = 0; row < size.Height; ++row) {
+                const auto* source = static_cast<const unsigned char*>(mapped.pData) + size_t(row) * mapped.RowPitch;
+                std::memcpy(copy.scanLine(row), source, size_t(copy.bytesPerLine()));
+            }
+            context->Unmap(staging.get(), 0);
+            image = std::move(copy);
+            return {};
+        } catch (const hresult_error& error) {
+            return captureError("Read Windows Graphics Capture frame", error);
+        }
+    }
+};
+
+VideoCapture::VideoCapture() : impl_(std::make_unique<Impl>()) {}
+VideoCapture::~VideoCapture() = default;
+
+QString VideoCapture::openDisplay() {
+    return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), nullptr);
+}
+
+QString VideoCapture::openTestWindow(quintptr hwnd) {
+    if (!hwnd || !IsWindow(reinterpret_cast<HWND>(hwnd))) return "Invalid test window";
+    return impl_->open(nullptr, reinterpret_cast<HWND>(hwnd));
+}
+
+QString VideoCapture::poll(QImage& image) {
+    image = QImage();
+    return impl_->poll(image);
+}
+}

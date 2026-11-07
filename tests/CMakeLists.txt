@@ -35,3 +35,30 @@ file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/../work/runs/phase2")
 add_test(NAME phase2.foundation COMMAND foundation_tests
     "--gtest_output=xml:${CMAKE_SOURCE_DIR}/../work/runs/phase2/foundation-tests.xml")
 set_tests_properties(phase2.foundation PROPERTIES TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../work/runs/phase2")
+
+add_executable(recording_probe integration/recording_probe.cpp)
+target_link_libraries(recording_probe PRIVATE wpsrecorder_recording)
+set_target_properties(recording_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(recording_probe)
+add_test(NAME phase3.synthetic_mp4
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_recording.py"
+        "$<TARGET_FILE:recording_probe>" "${FFMPEG_ROOT}" "${CMAKE_SOURCE_DIR}/../work/runs/phase3/recording")
+set_tests_properties(phase3.synthetic_mp4 PROPERTIES TIMEOUT 180)
+
+
+add_executable(capture_probe integration/capture_probe.cpp integration/capture_window.cpp)
+target_link_libraries(capture_probe PRIVATE wpsrecorder_recording dwmapi)
+set_target_properties(capture_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(capture_probe)
+add_test(NAME phase3.wgc_test_window
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_capture.py"
+        "$<TARGET_FILE:capture_probe>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase3/capture")
+set_tests_properties(phase3.wgc_test_window PROPERTIES TIMEOUT 35)
+
+
+add_test(NAME phase3.cli_contract
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/contract/test_cli.py"
+        "$<TARGET_FILE:wpsrecorder_cli>" "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase3/cli")
+set_tests_properties(phase3.cli_contract PROPERTIES TIMEOUT 120)

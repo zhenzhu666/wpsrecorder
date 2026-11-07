@@ -2,10 +2,10 @@
 
 **Input**: 本目录 spec.md、plan.md、research.md、data-model.md、contracts/cli.md；测试矩阵在 ../../docs/acceptance.md。
 
-**Prerequisites**: Phase 1已由用户明确验收通过；现仅授权Phase 2 T003-T004，阶段技术检查及用户确认分别记录，T005起不得执行。
+**Prerequisites**: Phase 1 和 Phase 2 已明确通过用户验收。当前授权限 Phase 3 T005–T009，阶段技术结果与用户验收分别记录。
 
 **Tests**: 用户要求 TDD。每个非平凡实现必须先运行前置测试确认失败，再最小实现、回归、记录命令与结果、小增量提交。
-格式为checkbox、连续T编号、故事标签和确切文件；Phase 1依赖检查和Phase 2基础测试已建立，其余产品测试入口仍是计划。
+任务采用 checkbox、连续 T 编号、故事标签和确切文件。
 
 ## 按 Phase 承接与验收
 
@@ -34,7 +34,7 @@
 
 Phase 9 的三个路由在交接前明确；交接后以 OpenSpec 的增量规范和任务承接阶段验收，不回写冻结的本文件。
 Phase 与产品里程碑不自动等同，远程推送仍遵循项目既有的完整里程碑条件。
-当前只执行Phase 2；Phase 1已验收，当前阶段验收状态见根PROJECT_WORKFLOW.md。
+当前执行 Phase 3。阶段验收状态见根 PROJECT_WORKFLOW.md。
 
 ## Phase 1: Setup
 
@@ -48,17 +48,19 @@ Phase 1用户阶段验收已明确通过，并接受FFmpeg解码+Qt输出；Qt�
 - [x] T003 先在 tests/unit/options_test.cpp 写非法尺寸/帧率/路径/冲突格式拒绝测试并确认失败；在 tests/unit/session_test.cpp 写并发开始仅一次成功和状态迁移测试。
 - [x] T004 在 src/recording/options.h、src/recording/session.h、src/support/output_file.cpp 实现 data-model.md 的 RecordingOptions、RecordingSession 约束和不覆盖文件规则，运行T003及旧文件哈希检查。
 
-技术验证与阶段回归见docs/bootstrap-verification.md的Phase 2章节；用户阶段验收仍待确认，不进入Phase 3。
+技术验证与阶段回归见 docs/bootstrap-verification.md 的 Phase 2 章节。用户在恢复 Phase 3 时明确验收通过。
 
 ## Phase 3: User Story 1 - 最薄录制闭环 (P1)
 
 目标：合成输入先证明处理链路，再接干净桌面的原生采集；不是完整MVP。
 
-- [ ] T005 [US1] 在 tests/integration/test_recording.py 写10秒合成画面→MP4检查，断言已知帧序列、可全解码和正确参数；在尚无引擎时确认失败。
-- [ ] T006 [US1] 在 src/recording/encoder.cpp、src/recording/muxer.cpp 实现 send-frame/receive-packet、时间基换算、交织和排空收尾，使用合成帧通过T005，保存依赖版本与输入/输出哈希。
-- [ ] T007 [US1] 在 tests/contract/test_cli.py 写版本、定时录制、后台start/status/stop、空闲JSON、冲突参数和非零错误测试，依据 contracts/cli.md 断言并先确认失败。
-- [ ] T008 [US1] 在 src/cli/main.cpp、src/cli/control_channel.cpp 连接统一会话和后台工作模式，通过T007；验证CLI stdout不混日志、指标来自worker，客户端结束不停止录制。
+- [x] T005 [US1] 在 tests/integration/test_recording.py 写10秒合成画面→MP4检查，断言已知帧序列、可全解码和正确参数；在尚无引擎时确认失败。
+- [x] T006 [US1] 在 src/recording/encoder.cpp、src/recording/muxer.cpp 实现 send-frame/receive-packet、时间基换算、交织和排空收尾，使用合成帧通过T005，保存依赖版本与输入/输出哈希。
+- [x] T007 [US1] 在 tests/contract/test_cli.py 写版本、定时录制、后台start/status/stop、空闲JSON、冲突参数和非零错误测试，依据 contracts/cli.md 断言并先确认失败。
+- [x] T008 [US1] 在 src/cli/main.cpp、src/cli/control_channel.cpp 连接统一会话和后台工作模式，通过T007；验证CLI stdout不混日志、指标来自worker，客户端结束不停止录制。
 - [ ] T009 [US1] 在 tests/integration/test_capture.py 写干净测试窗口内容/动态帧检查，失败后于 src/recording/video_capture.cpp 接入WGC全屏，验证R3及AC-01，不采集未授权桌面。
+
+T009 的 WGC 采集路径已编译，专用纯色窗口测试被 Windows 拒绝（`0x80070005`）。R3 及全屏实际采集仍待验证，详见 Phase 3 验证报告。
 
 ## Phase 4: User Story 2 - 声音和时间线 (P1)
 

@@ -40,7 +40,7 @@ Phase 2接口为RecordingSession：requestStart(0/3/5)、countdownElapsed、mark
 同一对象的读写统一加锁，并发requestStart只有一个成功。snapshot复制state/lastError/recordingStarted。
 requestStop包括倒计时/初始化中的取消，先进入Stopping；completeCleanup仅在Stopping/Error可用，是调用者确认真实清理完毕，而非模型自行清理设备。
 错误原因保留至下一次成功接受开始请求。recordingStarted只在markRecording后置真，清理后置假。
-对外状态映射须据此区分：启动前取消的Stopping仍为idle；真正进入过Recording的Stopping为recording。具体CLI映射在Phase 3实施，当前未输出JSON。
+对外状态映射须据此区分：启动前取消的Stopping仍为idle；真正进入过Recording的Stopping为recording。Phase 3 CLI 通过同一会话对象和后台工作进程报告状态，已验证的 JSON 路径见阶段报告。
 
 ## MediaAsset
 

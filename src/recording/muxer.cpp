@@ -1,0 +1,84 @@
+#include "muxer.h"
+#include "support/output_file.h"
+#include <limits>
+
+namespace wpsrecorder {
+namespace {
+int writeFile(void* opaque, const uint8_t* bytes, int size) {
+    auto& file = *static_cast<QFile*>(opaque);
+    return file.write(reinterpret_cast<const char*>(bytes), size) == size ? size : AVERROR(EIO);
+}
+
+int64_t seekFile(void* opaque, int64_t offset, int whence) {
+    auto& file = *static_cast<QFile*>(opaque);
+    whence &= ~AVSEEK_FORCE;
+    if (whence == AVSEEK_SIZE) return file.size();
+    int64_t base = 0;
+    if (whence == SEEK_CUR) base = file.pos();
+    else if (whence == SEEK_END) base = file.size();
+    else if (whence != SEEK_SET) return AVERROR(EINVAL);
+    if (base < 0 || offset < -base || offset > std::numeric_limits<int64_t>::max() - base)
+        return AVERROR(EINVAL);
+    return file.seek(base + offset) ? file.pos() : AVERROR(EIO);
+}
+}
+
+QString ffmpegError(const char* operation, int result) {
+    char description[AV_ERROR_MAX_STRING_SIZE]{};
+    av_strerror(result, description, sizeof(description));
+    return QString("%1: %2").arg(QString::fromLatin1(operation), QString::fromUtf8(description));
+}
+
+Mp4Muxer::~Mp4Muxer() {
+    avformat_free_context(format_);
+    if (io_) {
+        av_freep(&io_->buffer);
+        avio_context_free(&io_);
+    }
+}
+
+QString Mp4Muxer::open(const QString& path, const AVCodecContext& codec) {
+    int result = avformat_alloc_output_context2(&format_, nullptr, "mp4", nullptr);
+    if (result < 0) return ffmpegError("Create MP4 muxer", result);
+    stream_ = avformat_new_stream(format_, nullptr);
+    if (!stream_) return "Cannot allocate MP4 video stream";
+    stream_->time_base = codec.time_base;
+    stream_->avg_frame_rate = codec.framerate;
+    result = avcodec_parameters_from_context(stream_->codecpar, &codec);
+    if (result < 0) return ffmpegError("Copy encoder parameters", result);
+    QString error;
+    file_ = createOutputFile(path, error);
+    if (!file_) return error;
+    constexpr int bufferSize = 32 * 1024;
+    auto buffer = static_cast<uint8_t*>(av_malloc(bufferSize));
+    if (!buffer) return "Cannot allocate MP4 I/O buffer";
+    io_ = avio_alloc_context(buffer, bufferSize, 1, file_.get(), nullptr, writeFile, seekFile);
+    if (!io_) {
+        av_free(buffer);
+        return "Cannot allocate MP4 I/O context";
+    }
+    // Keep the exclusive QFile open from creation through the trailer.
+    format_->pb = io_;
+    format_->flags |= AVFMT_FLAG_CUSTOM_IO;
+    result = avformat_write_header(format_, nullptr);
+    return result < 0 ? ffmpegError("Write MP4 header", result) : QString();
+}
+
+QString Mp4Muxer::write(AVPacket* packet, AVRational timeBase) {
+    av_packet_rescale_ts(packet, timeBase, stream_->time_base);
+    packet->stream_index = stream_->index;
+    const int result = av_interleaved_write_frame(format_, packet);
+    if (result < 0) return ffmpegError("Write MP4 packet", result);
+    return io_->error < 0 ? ffmpegError("Write MP4 file", io_->error) : QString();
+}
+
+QString Mp4Muxer::finish() {
+    const int result = av_write_trailer(format_);
+    avio_flush(io_);
+    if (result < 0) return ffmpegError("Write MP4 trailer", result);
+    if (io_->error < 0) return ffmpegError("Flush MP4 output", io_->error);
+    if (!file_->flush()) return file_->errorString();
+    file_->close();
+    return file_->error() == QFileDevice::NoError ? QString() : file_->errorString();
+}
+}

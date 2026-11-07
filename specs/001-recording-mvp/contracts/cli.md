@@ -1,7 +1,8 @@
 # CLI 契约
 
-状态：待实现。对外文件必须名为 wpsrecorder_cli.exe；评测运行目录 bin/，ZIP 中为 exe_cli/。
-以下示例均在项目根执行，是未来验收命令，不是本轮已存在的程序。
+对外文件名为 wpsrecorder_cli.exe，评测运行目录为 bin/，ZIP 中为 exe_cli/。
+Phase 3 的静音 MP4 和 CLI 控制已通过合成验证，实际采集待验证。阶段内要求显式传入 --output。
+本地构建及安全复核见 [Phase 3 构建入口](../../../docs/build-phase3.md)。下列命令为最终评测目录的示例。
 
 ## 命令
 
