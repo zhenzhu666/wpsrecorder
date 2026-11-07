@@ -1,0 +1,28 @@
+add_executable(dependency_tests phase1/dependency_tests.cpp)
+target_link_libraries(dependency_tests PRIVATE phase1_dependencies GTest::gtest_main)
+set_target_properties(dependency_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(dependency_tests)
+add_test(NAME phase1.native_dependencies COMMAND dependency_tests)
+
+add_test(NAME phase1.build_and_formats
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/phase1/test_build_contract.py"
+        --build-dir "${CMAKE_BINARY_DIR}" --ffmpeg-root "${FFMPEG_ROOT}"
+        --qt-prefix "${VCPKG_INSTALLED_ROOT}"
+        --media-dir "${CMAKE_SOURCE_DIR}/../work/runs/phase1/media")
+set_tests_properties(phase1.native_dependencies phase1.build_and_formats PROPERTIES TIMEOUT 120)
+
+add_executable(qt_playback_probe phase1/qt_playback_probe.cpp)
+target_link_libraries(qt_playback_probe PRIVATE phase1_dependencies)
+set_target_properties(qt_playback_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(qt_playback_probe)
+
+add_executable(ffmpeg_decode_probe phase1/ffmpeg_decode_probe.cpp)
+target_link_libraries(ffmpeg_decode_probe PRIVATE phase1_dependencies)
+set_target_properties(ffmpeg_decode_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(ffmpeg_decode_probe)
+
+add_test(NAME phase1.dependency_lock_selection
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/phase1/test_lock_selection.py"
+        --build-dir "${CMAKE_BINARY_DIR}" --ffmpeg-root "${FFMPEG_ROOT}"
+        --qt-prefix "${VCPKG_INSTALLED_ROOT}")
+set_tests_properties(phase1.dependency_lock_selection PROPERTIES TIMEOUT 90)

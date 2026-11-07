@@ -1,6 +1,7 @@
 # 续作、未来运行与恢复入口
 
-当前没有src构建工程、EXE或产品测试；本轮不得执行功能实现。
+当前已有Phase 1最小构建工程和依赖探针；尚无录屏GUI/CLI产品。只做T001-T002，不能进入Phase 2。
+可运行的当前命令见 [Phase 1构建入口](../../docs/build-phase1.md)，实际结果见初始化验证报告的Phase 1章节。
 
 ## 现在可以核对的材料
 
@@ -24,9 +25,9 @@ python -B .specify/scripts/python/check_prerequisites.py --json --require-spec -
 3. 依tasks.md扩展，实际测试通过才勾完成；完整B1-B6才是MVP。
 4. 基础通过后才初始化OpenSpec、建立已验证基线与映射、哈希冻结Spec Kit；之后按OpenSpec交付进阶和维护。
 
-## 未来构建/验收命令（尚不可运行）
+## 后续产品验收命令（尚不可运行）
 
-将来的CMakeLists.txt位于src/；下面是计划入口，不是已执行记录。配置时通过项目本地preset/参数显式指定依赖，不改PATH。
+src/CMakeLists.txt现在只构建依赖探针。下面的产品录制命令仍是计划，不是已执行记录；当前构建应使用Phase 1入口中的完整依赖参数。
 
 ```powershell
 cmake -S src -B work/build -A x64
@@ -51,5 +52,5 @@ ffprobe检查容器、流、时长；FFmpeg全解码；再在内置播放器人�
 
 ## 停止与最终验收
 
-S0检查和本地文档提交完成后停止；不因已有长期开发授权而跳过当前“暂不实现”限制。
+Phase 1检查、回归和本地提交完成后停止，交用户阶段验收；不因长期授权进入Phase 2。
 后续运行说明、验证报告、恢复结果和复用入口齐全后带用户统一验收；用户明确通过才更新验收状态，之后停止。

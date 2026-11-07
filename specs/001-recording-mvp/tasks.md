@@ -2,10 +2,10 @@
 
 **Input**: 本目录 spec.md、plan.md、research.md、data-model.md、contracts/cli.md；测试矩阵在 ../../docs/acceptance.md。
 
-**Prerequisites**: 用户下一步明确开始实施。本轮全部任务未开始，不执行下面的代码或测试工作。
+**Prerequisites**: 用户已授权仅实施Phase 1 T001-T002，阶段技术检查及用户确认分别记录；T003起不得执行。
 
 **Tests**: 用户要求 TDD。每个非平凡实现必须先运行前置测试确认失败，再最小实现、回归、记录命令与结果、小增量提交。
-格式为checkbox、连续T编号、故事标签和确切文件；测试入口目前都不存在。
+格式为checkbox、连续T编号、故事标签和确切文件；Phase 1依赖检查已建立，其余产品测试入口仍是计划。
 
 ## 按 Phase 承接与验收
 
@@ -34,12 +34,14 @@
 
 Phase 9 的三个路由在交接前明确；交接后以 OpenSpec 的增量规范和任务承接阶段验收，不回写冻结的本文件。
 Phase 与产品里程碑不自动等同，远程推送仍遵循项目既有的完整里程碑条件。
-当前未开始任何 Phase；这次只落盘推进方式，不执行 T001。
+当前只执行Phase 1；阶段验收状态见根PROJECT_WORKFLOW.md。
 
 ## Phase 1: Setup
 
-- [ ] T001 在 work/dependencies/ 固定本项目依赖和来源哈希，完成R1/R2格式及播放探针，将实际版本与结果写入 docs/bootstrap-verification.md，不改旧安装。
-- [ ] T002 建立 src/CMakeLists.txt 和 tests/CMakeLists.txt 的最小C++17/Qt/FFmpeg/GoogleTest构建入口，CTest空壳不能算功能；构建及检查输出保存 work/runs/。
+- [x] T001 在 work/dependencies/ 固定本项目依赖和来源哈希，完成R1/R2格式及播放探针，将实际版本与结果写入 docs/bootstrap-verification.md，不改旧安装。
+- [x] T002 建立 src/CMakeLists.txt 和 tests/CMakeLists.txt 的最小C++17/Qt/FFmpeg/GoogleTest构建入口，CTest空壳不能算功能；构建及检查输出保存 work/runs/。
+
+技术工作已完成，Phase 1用户阶段验收待确认。R2的Qt原生后端未通过，已按预案选FFmpeg解码+Qt输出；依赖探针成功不代表完整播放器通过。其余T全部未开始。
 
 ## Phase 2: Foundational
 

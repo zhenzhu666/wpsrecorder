@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "date": "2026-11-07",
+  "scope": "Phase 1 local dependency inputs; exact files hashed, not an entire SDK audit",
+  "versions": {
+    "ffmpeg": "n9.0.2-47-gb204e94e90-20261106",
+    "qt": "5.15.11",
+    "gtest": "1.14.0",
+    "cmake": "3.28.1",
+    "msvc": "19.44.35229.0",
+    "windows_sdk": "10.0.26100.0"
+  },
+  "download": {
+    "source": "https://ffmpeg.org/download.html",
+    "provider": "BtbN/FFmpeg-Builds",
+    "release_id": 436516286,
+    "release_tag": "latest",
+    "published_at": "2026-11-06T13:11:38Z",
+    "asset_id": 717218832,
+    "asset_name": "ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip",
+    "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip",
+    "sha256": "a8441ea7c43613d130633aa7e72875906c033b8da17d00e0e97364413c6cb38d",
+    "bytes": 85969469,
+    "license_flavor": "GPL shared; retain package license/source notices before any distribution"
+  },
+  "roots": {
+    "ffmpeg": "work/dependencies/ffmpeg/ffmpeg-n9.0-latest-win64-gpl-shared-9.0",
+    "qt_gtest": "D:/2026_jinshan/thirdparty_install/vcpkg/installed/x64-windows"
+  },
+  "files": [
+    {
+      "root": "ffmpeg",
+      "path": "LICENSE.txt",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavcodec/avcodec.h",
+      "sha256": "324452903f0d3b4bb4078652ca32c9ca29d7b3db5e005e1af04487409bd3090d"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavcodec/version.h",
+      "sha256": "fd125ee7795a7ada495fb5491f01f09b72aa81d7c01ffb0aa42bc24e7b019b6f"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavcodec/version_major.h",
+      "sha256": "4ce6f0974cff7069900045ee551001bb57902a2f5ec0b5f538fbc1e4e9f6aa83"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavformat/avformat.h",
+      "sha256": "c75c7f9cc1c188a91cb8a7831d61a3bde73c9098950bfd8adbbca504d0f4df31"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavutil/version.h",
+      "sha256": "9173c3eae6d2a81d5db376784431768b37f436bfb42c00d70abc99d34d8ddbac"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libavfilter/avfilter.h",
+      "sha256": "c80d2ee378b654c9bafbd466a762201fd894093420005ec24effe6b145debbac"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libswscale/swscale.h",
+      "sha256": "3c3c7c2aec2494f4881e8fed8baf01ef0db8c08e7c01a3300946ea3bb102a162"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "include/libswresample/swresample.h",
+      "sha256": "b23e625ab295d57a3d1ae0142c937b485dc386a36e4ed63f4b99ed886dc905e1"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/avcodec.lib",
+      "sha256": "473df849c28f67d4920959262c73070dee5a10fa75ae35b918ffe2dcca0683f8"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/avdevice.lib",
+      "sha256": "14b2dd68ec5246ef71f6586b0f058e6539ffab21ca892ae63ce1de7eb015f595"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/avfilter.lib",
+      "sha256": "c30c4bf53057af612c14db071766a439fb4e8354c861d39214806ab255b10d91"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/avformat.lib",
+      "sha256": "8c28b9f2e74f5123f7ad0afe44ff287a5f3b5a7e7a966d4a3df1eaffab1865d1"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/avutil.lib",
+      "sha256": "48e4d5f9c2ce512bb4104393dac10e8cb684f6d318b01ab2dedecd6c34a913ab"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/swresample.lib",
+      "sha256": "bf4de1cdb68dae9e4a311865360da651a881d42da8a4f0905c727b56fefe1635"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "lib/swscale.lib",
+      "sha256": "90898c5e08a78f59919c2ae7b1442621814930942054b946f92d61978f0171bc"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/avcodec-63.dll",
+      "sha256": "9296d49a09381c2129982be80e65d7dcf6a0ceaf75d509c63d85b6612332d147"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/avdevice-63.dll",
+      "sha256": "06af204d83d7e9781f9d838952c469c2e38e1840e4fbb5efb0c32c8fb7a4f7fb"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/avfilter-12.dll",
+      "sha256": "e5e2f011f5d8c777beeba4caee08b98f0f1a448768cae599dc97b962d7ab7120"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/avformat-63.dll",
+      "sha256": "192608dc6d8d59beef3c49b0c4ae54e6de944519c0eb8870e3d33f349b3befa2"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/avutil-61.dll",
+      "sha256": "760865bf1a13dbce91a96a5149ef9b4c9b815f6eee1747793ca65181ae6103b2"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/ffmpeg.exe",
+      "sha256": "c2d9492e0f31e06c05e03160637d27b60dd8309092c6ed074391ee00730ae9c1"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/ffplay.exe",
+      "sha256": "7a71a7ef0844d213d3049b8f8e37de0b25bdf36cad465e42ff0a5bedcf55edbe"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/ffprobe.exe",
+      "sha256": "2b0b9eea568239d9eb619407d3a945abce5982001593b45eb24a35bd687b02a8"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/swresample-7.dll",
+      "sha256": "ac672cc720ef81b8a011d83376b860d5b9f1e9d1aa31a69ee03a4d2c02d2245f"
+    },
+    {
+      "root": "ffmpeg",
+      "path": "bin/swscale-10.dll",
+      "sha256": "249bff43fc1e3219da2d5495cf8287908d37126288b8f0bb3b426ebc13dee567"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/brotlicommon.dll",
+      "sha256": "87047a1e0de5444da05ab1d33e8c01d15b1714f71ff4601a11f46ba82c0046b2"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/brotlidec.dll",
+      "sha256": "63d5527d236c500dc8033282de1896ae10c81d001c3071115be6e1d0de9eafde"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/bz2.dll",
+      "sha256": "980439216055dfc12261ec21f54663a5c7c8ba54670e54621a829cafd648f71b"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/double-conversion.dll",
+      "sha256": "f28b93422b6b7f77e6ff8172e8415e69870cc520a3fe6a1f0b6ea861a54b2f66"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/freetype.dll",
+      "sha256": "90c4c41d630a4f776583b25aa2ae4a5a8417e4315f027dc178848473c2482ed6"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/gtest_main.dll",
+      "sha256": "7d023bfd8ebc646883c14ef7fbcdef38b47fb872d3841f060ebaa4fcb79cf5bd"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/gtest.dll",
+      "sha256": "44e40d086adef62c2a51186b2d89d770f2bc0b8292b32d048da70a42a74d93cd"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/harfbuzz.dll",
+      "sha256": "9aca4803221495f32d12505f063417dbe68296b904e741293b561eedc421c93a"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/libcrypto-3-x64.dll",
+      "sha256": "259979f6a31ee68129b392c0785e10f40fbe8482e56a740cd149f090fa13a574"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/libpng16.dll",
+      "sha256": "ccb93d51f6077d777bed61d50cf93a3051b614135b7c9476da604f9c6edd2200"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/libssl-3-x64.dll",
+      "sha256": "3ccb643ea77d3aafb4120efe435dbe4c0e4783608dad6a9cfbc785933aa52b4e"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/pcre2-16.dll",
+      "sha256": "7b7d60764143c3d9e5a632e76ceeb9a345ff3b5f47b68c4b97abb5c006950934"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5Core.dll",
+      "sha256": "c64da572a3e60b90a9edda06e162dd2ee1f043b2d819d2bddca24c52d8f3b327"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5Gui.dll",
+      "sha256": "c8e961e6afb75fa194eb20ec06a24519d6c7677220b53ce52785f07857a98caa"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5Multimedia.dll",
+      "sha256": "71a8a692459be767cc72844bc89a3768bc4e4e74bcd6920fd38e930f2f7c1961"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5MultimediaWidgets.dll",
+      "sha256": "c2c605ea353e7dfa150d05fe20a07c60ce926b840d0b710d31fd735641827c78"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5Network.dll",
+      "sha256": "a684ed24b00037ed6e03e996646e4f40a9bb29f415927b7f8e5e703f629fb266"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/Qt5Widgets.dll",
+      "sha256": "6c89b873ce3d4d89714ecfad031504a4f24a1ec73c4cb2345c8d6dd3a21671e2"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/zlib1.dll",
+      "sha256": "b658392ed6c13593773637b92c24be6896d743e64dc6f86e06cb026a951d08de"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "bin/zstd.dll",
+      "sha256": "50dbd1b8e4ce06382a23c9e59b2621422b81f2c365a2bb7030e57ce572000e29"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "include/gtest/gtest.h",
+      "sha256": "93da03ddf6d5b9bdf40ae4ded9939067c9ed0b6de93f787f7e8d187609b6b02d"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "include/qt5/QtCore/qglobal.h",
+      "sha256": "ac91993507ac2035348e02d15c1816b2c8d1871f3f6560160fb63b97c388fd19"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/gtest.lib",
+      "sha256": "932430d1477a10525d3e7990e468e790062e2a185899794d83ed36fa652af411"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/manual-link/gtest_main.lib",
+      "sha256": "dc9aeae7a97798241ed9fc45156d54195fc650371571c7845fee6f16c1668689"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5Core.lib",
+      "sha256": "00e1926665a94f5cef55dc91206451b452ff4e6e5380d552912bd6edbee3fca5"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5Gui.lib",
+      "sha256": "cc944e57e2fb5aedaa910cd362198a500f9ce602f72cdf383bd7750699a18ba4"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5Multimedia.lib",
+      "sha256": "1e30589d7d25d49e08eadc8b227331aee3b366991881b5a042784049af062658"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5MultimediaWidgets.lib",
+      "sha256": "7326edc1ab4d5e118e91f10a641bb9f785e61f463f26d0080e325d81b42cbd68"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5Network.lib",
+      "sha256": "b394f0bd9bc5d883513290681e373f6e45f11008065975862e0b918572fb39e9"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "lib/Qt5Widgets.lib",
+      "sha256": "b20da5e5e37511c2732074cca9207489409732606ebad8193c666728c5d0b866"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "plugins/mediaservice/dsengine.dll",
+      "sha256": "9a78158903fa3fa4cc233d017bfaa42a814100e19c1939a69d0d4fe0ae177918"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "plugins/mediaservice/qtmedia_audioengine.dll",
+      "sha256": "1940876c56b2dfac690f2345c680575fe2d5dcd2fefa25c54b14d8c9d6a8b0cf"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "plugins/mediaservice/wmfengine.dll",
+      "sha256": "d838dd7aa311f59012b9134affa8a985d3e67cd5cd8d973b8ca0a4ead3a0619d"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "plugins/platforms/qwindows.dll",
+      "sha256": "9ac7561d946e23cce899f1add0dddb45a7156f3dce588135beb50b6b21a32310"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "share/gtest/copyright",
+      "sha256": "9702de7e4117a8e2b20dafab11ffda58c198aede066406496bef670d40a22138"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "share/qt5-base/copyright",
+      "sha256": "88ec689407cf2df9b2eb5c45952564d51ce73c129a3bdffb15c0d2d161ad7558"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "tools/qt5/mkspecs/qconfig.pri",
+      "sha256": "a9f789bee4bb2a1c19e86fd232f69dca27d0de56cf16ed682f52a4acf1750b85"
+    }
+  ]
+}

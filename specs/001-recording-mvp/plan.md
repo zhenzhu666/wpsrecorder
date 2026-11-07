@@ -4,7 +4,7 @@
 
 **Input**: `specs/001-recording-mvp/spec.md`，特性目录与 Git 分支独立。
 
-**Status**: 本轮仅设计，禁止实施；具体待执行步骤在 [tasks.md](tasks.md)。
+**Status**: 用户已授权仅推进Phase 1 T001-T002；其余阶段等待阶段验收和后续指令。具体步骤在 [tasks.md](tasks.md)。
 
 ## Summary
 
@@ -16,7 +16,7 @@ GUI/CLI 共用独立后台录制引擎；原始帧不跨进程。录后任务独
 
 **Language/Version**: C++17、MSVC x64；本机编译器文件版本 19.44.35229.0，尚未构建产品。
 
-**Primary Dependencies**: Qt 5.15.11 Core/Gui/Widgets/Network/Multimedia；Windows SDK 10.0.26100.0 的 WGC/D3D11/WASAPI；FFmpeg 库。语音候选 sherpa-onnx CPU 版和模型；FFmpeg/语音精确版本待依赖探针锁定，当前未安装。
+**Primary Dependencies**: Qt 5.15.11 Core/Gui/Widgets/Network/Multimedia；Windows SDK 10.0.26100.0；项目内FFmpeg n9.0.2-47-gb204e94e90-20261106共享包，版本/文件哈希见docs/dependencies.lock.json。WGC/WASAPI实际采集未验证。语音候选sherpa-onnx及模型仍未准备。
 
 **Storage**: 显式 INI、媒体文件、最小编辑 JSON、SRT，无数据库；测试输入/产物在 work/。
 
@@ -89,7 +89,7 @@ delivery/       ZIP 暂存，忽略
 | 音频 | mic/system/mix、时间映射、重采样与混音 | WASAPI、swresample、avfilter |
 | 合成 | 缩放、鼠标、画笔、画中画、截图 | Qt Gui/QPainter、Qt Multimedia、swscale |
 | 编码封装 | 帧/包、PTS/DTS、交织、收尾 | avcodec、avformat、avutil |
-| 预览 | 四种自产视频及字幕覆盖 | 先探针 Qt 播放器，不兼容则统一 FFmpeg 解码+Qt 输出 |
+| 预览 | 四种自产视频及字幕覆盖 | 已依据R2选择FFmpeg解码+Qt输出；Phase 1仅证明解码/定位/图像交接，完整播放后续实施 |
 | 剪辑导出 | 精确区间、统一参数后合并、混音、烧录 | 共用 FFmpeg 处理与文件保护 |
 | 字幕/语音 | SRT 编辑、VAD/ASR、输入文本 TTS | Qt 数据模型、sherpa-onnx C/C++ 接口及模型 |
 | 支持/交付 | INI、指标、错误、安装依赖 | QSettings、Windows 统计、windeployqt；安装器待核对 |
@@ -141,7 +141,7 @@ flowchart LR
 - 已选 Qt 5.15.11；不擅自迁移 Qt 6。
 - 已选 FFmpeg 库，不以 QMediaRecorder 或命令拼接替代核心链路。
 - 已选本地 AI；sherpa-onnx 为统一识别/合成候选，型号和资源待探针，无云账号/训练。
-- 播放器先测四格式；不满足即选 FFmpeg 解码，不安装全局解码包，不保留两套未验证后端。
+- 四格式Qt原生探针未通过，已选FFmpeg解码+Qt输出；保留Qt探针仅作诊断证据，不作为产品的第二套播放后端，不安装全局解码包。
 - 窗口画布固定、缩放等比适配；最小化提示暂停，恢复后用户继续；关闭目标安全结束。此为工程默认策略。
 - 摄像头/标注先 CPU 合成，实测必要才增加 GPU 合成/硬件编码。
 - 字幕先 SRT 和中文文本渲染，预览/烧录共用数据及排版，不扩展专业特效系统。

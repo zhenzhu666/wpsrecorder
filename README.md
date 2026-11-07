@@ -2,7 +2,8 @@
 
 金山企业课个人大作业：Windows 桌面录屏、声音录制、预览剪辑、字幕及离线旁白。
 
-**当前仅有初始化和规划材料，没有产品源码、可执行文件或功能测试结果。**
+**当前推进 Phase 1：已有依赖探针、最小构建工程和合成格式检查；尚无录屏产品。**
+探针 EXE 不是 wpsrecorder.exe / wpsrecorder_cli.exe，不具备录屏功能。
 基础 MVP 为完整 B1-B6；全部六项进阶都在交付范围。输出支持 MP4、MOV、AVI、FLV，
 WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿的本地语音合成，模型随交付准备。
 
@@ -19,13 +20,15 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 | 要做什么测试、现在是否运行 | [验收与需求映射](docs/acceptance.md) |
 | 后续实施任务 | [任务清单](specs/001-recording-mvp/tasks.md) |
 | 环境、初始化命令与检查结果 | [初始化验证报告](docs/bootstrap-verification.md) |
+| Phase 1 构建与复核命令 | [阶段构建入口](docs/build-phase1.md) |
+| 本地依赖版本、来源与哈希 | [依赖锁](docs/dependencies.lock.json) |
 | 续作、未来运行检查、恢复入口 | [复用与运行入口](specs/001-recording-mvp/quickstart.md) |
 | 工程原则 | [工程宪法](.specify/memory/constitution.md) |
 
 ## 开始与交付
 
-尚无可运行程序；quickstart 中的产品构建、录制、导出命令均是未来实施后的验收步骤。
-现在不得运行 speckit-implement。后续按任务清单逐项测试后实施，保持每个增量可验证。
+当前可以构建并运行 Phase 1 探针；录制、GUI/CLI 产品及剪辑命令仍是未来验收步骤。
+本轮仅执行 T001-T002，结束后交用户阶段验收；不得进入 Phase 2 或继续运行剩余实现任务。
 MVP 验证后才交接 OpenSpec；当前未初始化 OpenSpec，也没有冻结 Spec Kit。
 
 本目录是独立 Git 仓库，不嵌入现有学校仓库。源码交付结构为 ClassExamProject/wpsrecorder，
