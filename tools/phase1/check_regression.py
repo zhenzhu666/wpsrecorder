@@ -1,10 +1,14 @@
-"""Phase 1 document/native-workflow regression and scope check, not product tests."""
+"""Document/native-workflow regression with an explicit authorized phase boundary."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 
 root = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser()
+parser.add_argument('--phase', type=int, choices=(1, 2), default=1)
+phase = parser.parse_args().phase
 feature = root / 'specs/001-recording-mvp'
 documents = [root / item for item in ('README.md', 'AGENTS.md', 'PROJECT_WORKFLOW.md', '.specify/memory/constitution.md')]
 documents += sorted((root / 'docs').glob('*.md')) + sorted(feature.rglob('*.md'))
@@ -28,14 +32,19 @@ for prefix, first, last in re.findall(r'(FR|AR)-(\d{3})\.\.(\d{3})', acceptance)
 assert expected <= mapped, f'Unmapped: {expected - mapped}'
 tasks = re.findall(r'^- \[(.)\] T(\d{3}) ', (feature / 'tasks.md').read_text(encoding='utf-8'), re.M)
 assert [int(n) for _, n in tasks] == list(range(1, 37))
-assert all(mark == ' ' for mark, n in tasks if int(n) > 2), 'A later Phase has been marked complete'
+last_task = 2 if phase == 1 else 4
+assert all(mark == ' ' for mark, n in tasks if int(n) > last_task), 'A later Phase has been marked complete'
 manifest = json.loads((root / 'docs/upstream-manifest.json').read_text(encoding='utf-8-sig'))
 for item in manifest:
     assert hashlib.sha256((root / item['path']).read_bytes()).hexdigest() == item['sha256'], item['path']
 assert not (root / 'openspec').exists()
-assert not (root / 'src/recording').exists(), 'Phase 2 product code unexpectedly exists'
-result = {'scope': 'Phase 1 documents and stage boundary only', 'documents': len(documents),
+if phase == 1:
+    assert not (root / 'src/recording').exists(), 'Phase 2 product code unexpectedly exists'
+else:
+    for later_file in ('src/recording/encoder.cpp', 'src/recording/muxer.cpp', 'src/recording/video_capture.cpp', 'src/cli/main.cpp', 'src/gui/main_window.cpp'):
+        assert not (root / later_file).exists(), f'Later-stage implementation unexpectedly exists: {later_file}'
+result = {'scope': f'Phase {phase} documents and stage boundary only', 'documents': len(documents),
     'local_links': links, 'requirements_mapped': len(expected), 'tasks': len(tasks),
     'later_tasks_unchecked': True, 'upstream_unchanged': len(manifest), 'result': 'PASS'}
-(root / 'work/runs/phase1/document-regression.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+(root / f'work/runs/phase{phase}/document-regression.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
 print(json.dumps(result))

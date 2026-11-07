@@ -1,7 +1,7 @@
 # 续作、未来运行与恢复入口
 
-当前已有Phase 1最小构建工程和依赖探针；尚无录屏GUI/CLI产品。只做T001-T002，不能进入Phase 2。
-可运行的当前命令见 [Phase 1构建入口](../../docs/build-phase1.md)，实际结果见初始化验证报告的Phase 1章节。
+Phase 1已验收；当前仅做Phase 2的T003-T004，不进入Phase 3，尚无录屏GUI/CLI产品。
+可运行的当前命令见 [Phase 2构建入口](../../docs/build-phase2.md)，实际结果见阶段验证报告的Phase 2章节。
 
 ## 现在可以核对的材料
 
@@ -27,7 +27,7 @@ python -B .specify/scripts/python/check_prerequisites.py --json --require-spec -
 
 ## 后续产品验收命令（尚不可运行）
 
-src/CMakeLists.txt现在只构建依赖探针。下面的产品录制命令仍是计划，不是已执行记录；当前构建应使用Phase 1入口中的完整依赖参数。
+src/CMakeLists.txt现在构建依赖探针和基础库。下面的产品录制命令仍是计划，不是已执行记录；当前构建应使用Phase 2入口中的完整依赖参数。
 
 ```powershell
 cmake -S src -B work/build -A x64
@@ -52,5 +52,5 @@ ffprobe检查容器、流、时长；FFmpeg全解码；再在内置播放器人�
 
 ## 停止与最终验收
 
-Phase 1检查、回归和本地提交完成后停止，交用户阶段验收；不因长期授权进入Phase 2。
+Phase 2检查、回归和本地提交完成后停止，交用户阶段验收；不因长期授权进入Phase 3。
 后续运行说明、验证报告、恢复结果和复用入口齐全后带用户统一验收；用户明确通过才更新验收状态，之后停止。

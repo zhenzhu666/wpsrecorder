@@ -26,3 +26,12 @@ add_test(NAME phase1.dependency_lock_selection
         --build-dir "${CMAKE_BINARY_DIR}" --ffmpeg-root "${FFMPEG_ROOT}"
         --qt-prefix "${VCPKG_INSTALLED_ROOT}")
 set_tests_properties(phase1.dependency_lock_selection PROPERTIES TIMEOUT 90)
+
+add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp)
+target_link_libraries(foundation_tests PRIVATE wpsrecorder_foundation GTest::gtest_main)
+set_target_properties(foundation_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(foundation_tests)
+file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/../work/runs/phase2")
+add_test(NAME phase2.foundation COMMAND foundation_tests
+    "--gtest_output=xml:${CMAKE_SOURCE_DIR}/../work/runs/phase2/foundation-tests.xml")
+set_tests_properties(phase2.foundation PROPERTIES TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/../work/runs/phase2")

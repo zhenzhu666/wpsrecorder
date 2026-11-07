@@ -2,7 +2,7 @@
 
 日期：2026-11-07，Asia/Shanghai。该报告不证明产品功能可用。
 
-说明：以下原有初始化章节记录S0当时的历史状态；最新Phase 1结果在文末，不能用S0的“没有src”等历史结论代替当前进度。
+说明：原有初始化及各阶段章节记录当时状态；最新结果在文末，不能用S0的“没有src”等历史结论代替当前进度。
 
 ## 范围与当前结果
 
@@ -178,3 +178,69 @@ Minor保留：Python探针程序路径目前固定Release；只承诺并验证�
 2. 查看本节五格式矩阵和work/runs/phase1/中的合成文件/Qt图像；它们只是依赖样例，不是录屏产品演示。
 3. 核对Qt原生负向结论、FFmpeg后备路线及剩余未验证项，确认是否接受本阶段技术准备。
 只有用户明确确认才更新Phase 1用户阶段验收状态；当前最终统一验收也未通过，不自动进入Phase 2。
+
+## Phase 2：T003-T004 阶段验收包（2026-11-07）
+
+### 用户确认与本阶段边界
+
+用户已明确Phase 1验收通过，并接受FFmpeg解码+Qt输出。新阶段仅执行T003/T004，基线733af4d，分支phase-2-foundation。
+开工前原Phase 1 CTest 3/3和文档/原生哈希回归均通过，记录在work/runs/phase2/baseline-*。
+本阶段完成参数验证、同一对象的线程安全状态模型和独占新建文件接口；无录屏、GUI/CLI产品、编码封装或实际设备访问。
+T005及后续任务保持未开始。Phase 2技术验证完成，用户阶段验收仍待明确确认；完整MVP和最终统一验收均未通过。
+
+### 先测试后实现的真实记录
+
+先写tests/unit/options_test.cpp、session_test.cpp、output_file_test.cpp，共18个GTest。
+随后仅建立可编译的声明和无行为占位，使测试能因预期行为缺失而失败，不把编译错误算红灯。
+红灯实际为18项中14失败、4通过，CTest退出8；原始日志red-foundation.txt及foundation-tests-red.xml保留。
+再实现src/recording/options.{h,cpp}、session.{h,cpp}和src/support/output_file.{h,cpp}，没有保留占位实现。
+首次完整回归即18/18通过，连同Phase 1旧入口，CTest 4/4通过。其后独立目录构建再次通过。
+
+### 实际检查结果
+
+| 检查 | 实际输入/步骤 | 结果与证据 |
+|---|---|---|
+| 参数与输出元数据 | 正常配置，非法/非有限数值，零/负/奇数/危险尺寸，容器/扩展名冲突，目标元数据与音源，0/3/5秒之外倒计时，危险Windows路径 | OptionsTest 7/7，不访问真实设备，不创建验证目标 |
+| 会话模型 | 合法迁移，乱序/重复拒绝，倒计时取消，错误原因保留，清理确认后才可重启 | SessionTest 6/6；快照与变更受同一mutex保护 |
+| 文件保护 | 中文/空格路径，保持打开句柄，既有文件，缺父目录/保留名称/ADS，路径被抢占，并发新建 | OutputFileTest 5/5；NewOnly由系统执行排他新建 |
+| 旧文件内容与哈希 | 写入固定合成内容，尝试以同路径创建，再读取原文件 | 内容不变，前后SHA256均为d52a14bdfd25c69d855262435c9a70ec9eec8b43494bb2452fc64a8107bd48b4；old-file-hash.json |
+| 并发重复 | 32线程争用同一会话、16线程争用同一输出路径，各重复50轮 | 每轮各一个成功者，100次用例执行通过；concurrency-repeat50.txt |
+| 常规构建和完整回归 | work/build-phase2，Release串行；原Phase 1三入口+phase2.foundation | 构建退出0，CTest 4/4；build-green.txt、green-full-ctest.txt |
+| 全新独立构建 | work/build-phase2-clean重新配置和编译，运行全部CTest | 构建退出0、CTest 4/4；clean-configure.txt、clean-build.txt、clean-full-ctest.txt；不是干净Windows系统安装验证 |
+| 规范与文档回归 | 显式--phase 2检查需求映射、链接、原生哈希与T005起未完成/指定后续文件未出现 | 16份文档、30项需求、27份原生材料哈希通过；document-regression.json |
+| 原生Spec Kit | 前置材料发现、只读需求质量清单、扩展钩子检查 | 前置退出0，质量清单12/12；extensions.yml不存在，前后钩子不适用 |
+
+上述相对证据文件位于work/runs/phase2/。每个合成文件目录保留，不递归清理、不修改ACL/权限或全局环境。
+Qt/FFmpeg/GoogleTest版本与Phase 1相同，63份依赖输入哈希随全量回归再次核对。
+文件创建依据Qt的NewOnly约定，参考[Qt文档](https://doc.qt.io/qt-6/qiodevicebase.html#OpenModeFlag-enum)（该标志自Qt 5.11引入，本机5.15.11已用并发实测）。
+
+### 实际命令与复跑入口
+
+docs/build-phase2.md提供完整配置命令及依赖参数；本阶段真实执行包括：
+
+```powershell
+cmake --build work/build-phase2 --config Release --parallel 1 -- /nr:false
+ctest --test-dir work/build-phase2 -C Release --output-on-failure
+cmake --build work/build-phase2-clean --config Release --parallel 1 -- /nr:false
+ctest --test-dir work/build-phase2-clean -C Release --output-on-failure
+python -B tools/phase1/check_regression.py --phase 2
+python -B .specify/scripts/python/check_prerequisites.py --json --require-spec --require-tasks --include-tasks
+```
+
+Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/phase2工作目录运行foundation_tests.exe，
+参数为--gtest_filter=SessionTest.ConcurrentStartsHaveExactlyOneWinner:OutputFileTest.ConcurrentCreatesHaveOneWinnerAndPreserveItsBytes --gtest_repeat=50 --gtest_break_on_failure。
+
+### 复核及边界决定
+
+一次独立上下文只读代码复核未发现Critical、Important或Minor缺陷；复核依据源码、日志/XML及只读旧文件哈希，不冒充独立重跑。
+为避免重复台账，阶段状态仍只放PROJECT_WORKFLOW.md；共享文档检查器增加显式阶段参数，保留原默认Phase 1守卫，Phase 2检查不篡改旧历史结论。
+
+范围决定与代价：
+1. RecordingSession仅保证同一对象线程安全，不宣称跨进程单实例；后续worker/CLI接入必须另验。
+2. completeCleanup是调用者已完成清理的确认，不释放真实设备或编码器；后续必须证明排空/关闭后才调用，不能把当前模型当作真实清理验证。
+3. recordingStarted区分真正录制与初始化/倒计时取消，供后续CLI状态映射使用；当前不生成JSON或计时数据。
+4. 验证参数不创建文件，实际创建复用QFile并保持NewOnly打开句柄；后续编码不能关闭后用覆盖式路径重开，否则会破坏本阶段保护边界。
+5. 测试只通过CTest在项目work内运行并保留合成文件，不改ACL/制造真实磁盘故障；真实权限拒绝、磁盘满、网络文件系统、异步跨会话回调、计时和实际采集均未验证。
+
+本阶段继续只验收本机串行Release；不扩展多配置/并行部署，不合并main、不推送、不初始化OpenSpec。
+请按build-phase2.md复跑构建及CTest，并核对18项结果和旧文件哈希；用户明确确认后才标Phase 2阶段验收通过，当前停止，不进入Phase 3。

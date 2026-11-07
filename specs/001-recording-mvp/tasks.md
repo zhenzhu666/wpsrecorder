@@ -2,10 +2,10 @@
 
 **Input**: 本目录 spec.md、plan.md、research.md、data-model.md、contracts/cli.md；测试矩阵在 ../../docs/acceptance.md。
 
-**Prerequisites**: 用户已授权仅实施Phase 1 T001-T002，阶段技术检查及用户确认分别记录；T003起不得执行。
+**Prerequisites**: Phase 1已由用户明确验收通过；现仅授权Phase 2 T003-T004，阶段技术检查及用户确认分别记录，T005起不得执行。
 
 **Tests**: 用户要求 TDD。每个非平凡实现必须先运行前置测试确认失败，再最小实现、回归、记录命令与结果、小增量提交。
-格式为checkbox、连续T编号、故事标签和确切文件；Phase 1依赖检查已建立，其余产品测试入口仍是计划。
+格式为checkbox、连续T编号、故事标签和确切文件；Phase 1依赖检查和Phase 2基础测试已建立，其余产品测试入口仍是计划。
 
 ## 按 Phase 承接与验收
 
@@ -34,19 +34,21 @@
 
 Phase 9 的三个路由在交接前明确；交接后以 OpenSpec 的增量规范和任务承接阶段验收，不回写冻结的本文件。
 Phase 与产品里程碑不自动等同，远程推送仍遵循项目既有的完整里程碑条件。
-当前只执行Phase 1；阶段验收状态见根PROJECT_WORKFLOW.md。
+当前只执行Phase 2；Phase 1已验收，当前阶段验收状态见根PROJECT_WORKFLOW.md。
 
 ## Phase 1: Setup
 
 - [x] T001 在 work/dependencies/ 固定本项目依赖和来源哈希，完成R1/R2格式及播放探针，将实际版本与结果写入 docs/bootstrap-verification.md，不改旧安装。
 - [x] T002 建立 src/CMakeLists.txt 和 tests/CMakeLists.txt 的最小C++17/Qt/FFmpeg/GoogleTest构建入口，CTest空壳不能算功能；构建及检查输出保存 work/runs/。
 
-技术工作已完成，Phase 1用户阶段验收待确认。R2的Qt原生后端未通过，已按预案选FFmpeg解码+Qt输出；依赖探针成功不代表完整播放器通过。其余T全部未开始。
+Phase 1用户阶段验收已明确通过，并接受FFmpeg解码+Qt输出；Qt原生探针负向结论仍保留，依赖探针成功不代表完整播放器通过。
 
 ## Phase 2: Foundational
 
-- [ ] T003 先在 tests/unit/options_test.cpp 写非法尺寸/帧率/路径/冲突格式拒绝测试并确认失败；在 tests/unit/session_test.cpp 写并发开始仅一次成功和状态迁移测试。
-- [ ] T004 在 src/recording/options.h、src/recording/session.h、src/support/output_file.cpp 实现 data-model.md 的 RecordingOptions、RecordingSession 约束和不覆盖文件规则，运行T003及旧文件哈希检查。
+- [x] T003 先在 tests/unit/options_test.cpp 写非法尺寸/帧率/路径/冲突格式拒绝测试并确认失败；在 tests/unit/session_test.cpp 写并发开始仅一次成功和状态迁移测试。
+- [x] T004 在 src/recording/options.h、src/recording/session.h、src/support/output_file.cpp 实现 data-model.md 的 RecordingOptions、RecordingSession 约束和不覆盖文件规则，运行T003及旧文件哈希检查。
+
+技术验证与阶段回归见docs/bootstrap-verification.md的Phase 2章节；用户阶段验收仍待确认，不进入Phase 3。
 
 ## Phase 3: User Story 1 - 最薄录制闭环 (P1)
 

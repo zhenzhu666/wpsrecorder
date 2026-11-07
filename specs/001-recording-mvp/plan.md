@@ -4,7 +4,7 @@
 
 **Input**: `specs/001-recording-mvp/spec.md`，特性目录与 Git 分支独立。
 
-**Status**: 用户已授权仅推进Phase 1 T001-T002；其余阶段等待阶段验收和后续指令。具体步骤在 [tasks.md](tasks.md)。
+**Status**: Phase 1已用户验收通过，用户现仅授权Phase 2 T003-T004；后续阶段等待验收与指令。具体步骤在 [tasks.md](tasks.md)。
 
 ## Summary
 
@@ -54,7 +54,7 @@ GUI/CLI 共用独立后台录制引擎；原始帧不跨进程。录后任务独
 
 ### Source Code (repository root)
 
-以下为未来布局，本轮不创建产品源码或构建文件：
+以下为整体布局：目前已建立探针工程及Phase 2的options/session/output_file基础实现，其余产品能力仍待后续阶段：
 
 ```text
 src/

@@ -3,14 +3,18 @@
 - 日期：2026-11-07，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- 当前阶段：Phase 1（T001-T002）技术工作完成，待用户阶段验收；不进入Phase 2。
+- 当前阶段：Phase 2（T003-T004）技术工作完成，待用户阶段验收；禁止进入Phase 3。
 - 推进方式（用户最新选择）：一次一个Phase，阶段内自主完成多个T；结束后回查本阶段与已有能力、运行检查/回归并修复，再提交阶段验收包。用户确认后才进入下一Phase，不逐T询问。
-- 阶段状态：T001/T002已完成并有运行证据；本地提交后交用户验收。T003及后续任务未开始，录屏产品尚未实现。
+- 阶段状态：用户已明确Phase 1验收通过，接受FFmpeg解码+Qt输出；T003/T004技术完成，Phase 2用户验收待确认，T005及后续未开始，录屏产品尚未实现。
+- Phase 2基线：733af4d；开工前Phase 1 CTest 3/3及文档/原生哈希回归通过，原始输出在work/runs/phase2/baseline-*。本阶段在phase-2-foundation分支执行，保留Phase 1分支与输入。
+- Phase 2范围裁定：会话只实现同一对象的线程安全状态迁移，不冒充跨进程单实例或真实录制；文件创建返回独占新建的QFile句柄，不预写编码/封装。测试只在work/runs/phase2保留合成文件，不修改权限/ACL。
+- Phase 2实际验证：18项GTest先14失败后18/18通过；完整CTest 4/4，独立新构建目录再次4/4；32线程会话/16线程文件竞争各重复50轮通过。旧文件前后SHA256均为d52a14bdfd25c69d855262435c9a70ec9eec8b43494bb2452fc64a8107bd48b4。
+- Phase 2证据和复核：实际命令/红绿/并发/哈希/边界统一在docs/bootstrap-verification.md最新Phase 2章节，复跑入口docs/build-phase2.md；一次只读独立上下文复核未发现阻断项，不冒充独立执行。原始输出work/runs/phase2/。
 - 执行范围裁定：T001依赖探针需要可编译小工程，故允许T001/T002交叉准备后分别验证；探针代码不当作T006录制引擎。用户要求全部工作留在新项目，采用本目录专用分支phase-1-dependencies，不另建目录外工作树，也不在main上实现。
 - 基线：8eb2d45；开始前S0文档检查及原生Spec Kit前置检查均通过，原始结果在work/runs/phase1-preflight/。
 - 实际版本与证据：FFmpeg n9.0.2-47-gb204e94e90-20261106、Qt 5.15.11、MSVC 19.44；63份依赖输入SHA256在docs/dependencies.lock.json。实际命令、五格式结果、负向Qt调查、审查修复和验收步骤统一在docs/bootstrap-verification.md最新Phase 1章节。
 - Phase 1技术验证：五格式生成/结构/完整解码通过；四视频各300帧、音频解码、5秒seek和Qt图像交接通过；常规及全新构建目录Release编译/CTest均3/3通过。错误依赖目录/篡改文件拒绝回归通过。
-- 播放路线决定：Qt原生四格式探针未通过，权限对照亦未解决；按预案选FFmpeg解码+Qt输出。未验证完整播放器、音频输出或倍速UI，后续仍需实现。
+- 播放路线决定：Qt原生四格式探针未通过，权限对照亦未解决；用户现已确认FFmpeg解码+Qt输出。未验证完整播放器、音频输出或倍速UI，后续仍需实现。
 - 阶段复核：1项Important已按失败反例修复并全量回归；Minor为固定Release探针路径，当前只验收串行Release；无Critical发现。详情及代价在阶段报告，不另建台账。
 - 当前规范：[Spec Kit 需求](specs/001-recording-mvp/spec.md)；工程原则见宪法。
 - MVP：完整 B1-B6；全部六项进阶在总范围，交接后以 OpenSpec 分组实施。
@@ -20,10 +24,10 @@
 - 普通实现策略：窗口缩放适配固定输出画布，最小化提示并暂停，关闭目标安全结束；具体风险探针见 research.md。这些为工程选择，不冒充用户单独批准。
 - 量化质量目标：100ms 音画偏差、一帧剪辑误差等仅为候选；未冻结、未实测，详见 docs/acceptance.md。
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
-- 本轮检查状态：原生Spec Kit前置、15份文档/链接、30项需求映射、27份原生哈希回归通过，T003起均未完成。FFmpeg已项目内准备；语音模型未准备。Phase 1检查不等于产品验收。
-- 用户验收：待用户明确确认，尚未开始统一功能验收。
+- 本轮检查状态：原生Spec Kit前置、16份文档/链接、30项需求映射、27份原生哈希回归通过，T005起均未完成。FFmpeg已项目内准备；语音模型未准备。基础单元测试不等于录屏产品端到端验收。
+- 用户验收：Phase 1已明确通过；Phase 2待明确确认；最终统一功能验收尚未开始。
 - OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
-- Git：在phase-1-dependencies分支保存阶段提交，main仍为原文档基线；准确SHA见Git历史和work/runs/phase1/提交回执。远程未创建/绑定/推送，本轮不是完整产品里程碑。
+- Git：当前phase-2-foundation继承已验收733af4d，保留phase-1-dependencies及main；阶段提交准确SHA见Git历史和work/runs/phase2/回执。远程未创建/绑定/推送，本轮不是完整产品里程碑。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- 下一步：交付Phase 1阶段验收包并等待用户确认；当前停止，不运行T003、不自动合并main、不进入Phase 2。
+- 下一步：保存本地Phase 2阶段提交、交付验收包后停止，等待用户确认；不执行T005、不进入Phase 3、不自动合并或推送。

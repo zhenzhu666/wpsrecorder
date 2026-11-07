@@ -56,5 +56,10 @@ add_executable(dependency_probe probes/dependencies.cpp)
 target_link_libraries(dependency_probe PRIVATE phase1_dependencies)
 phase1_runtime(dependency_probe)
 
+add_library(wpsrecorder_foundation STATIC recording/options.cpp recording/session.cpp support/output_file.cpp)
+target_link_libraries(wpsrecorder_foundation PUBLIC Qt5::Core)
+target_include_directories(wpsrecorder_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_options(wpsrecorder_foundation PUBLIC /utf-8)
+
 enable_testing()
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tests" "${CMAKE_CURRENT_BINARY_DIR}/tests")
