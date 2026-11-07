@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wpsrecorder T009 synthetic display</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #d2231e;
+    animation: colors 2s step-end infinite;
+    color: white;
+    font: bold clamp(20px, 4vw, 48px) system-ui, sans-serif;
+  }
+  @keyframes colors {
+    0%, 100% { background: #d2231e; }
+    50% { background: #19cd2d; }
+  }
+  main, span { background: #111; padding: .35em .6em; }
+  span { position: fixed; font-size: 20px; }
+  .tl { top: 12px; left: 12px; }
+  .tr { top: 12px; right: 12px; }
+  .bl { bottom: 12px; left: 12px; }
+  .br { bottom: 12px; right: 12px; }
+</style>
+</head>
+<body>
+<main>WPSRECORDER · T009 · SYNTHETIC TEST</main>
+<span class="tl">01</span><span class="tr">02</span>
+<span class="bl">03</span><span class="br">04</span>
+</body>
+</html>

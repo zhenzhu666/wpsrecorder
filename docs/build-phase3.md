@@ -38,5 +38,12 @@ $cli = '.\work\build-phase3-clean\Release\wpsrecorder_cli.exe'
 & $cli --status
 ```
 
-生产 CLI 的 `--record` 和 `--start` 会尝试采集当前主显示器。全屏采集复核需另行安排已授权、只显示合成内容的测试桌面。
+## T009 全屏测试桌面
+
+生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。
+
+1. 在运行项目的 Windows 登录会话保持桌面解锁。关闭显示真实资料的窗口、聊天应用和可能在主屏弹出内容的通知来源。
+2. 在主显示器用 Edge 打开[本地合成测试页](../tests/integration/fixtures/t009-display.html)，按 F11 全屏。确认红绿交替，屏幕四角标记 01–04 都可见，画面只含测试页。 [Edge 键盘快捷键](https://support.microsoft.com/en-us/edge/keyboard-shortcuts-in-microsoft-edge)
+3. 从手机或副屏回复“主屏已就绪，可以开始 T009”。保持主屏全屏、解锁和无弹窗，直到收到测试结束通知。只有一个屏幕且无法用其他设备回复时，先安排单屏启动方式。
+4. 确认后做一次短时静音 MP4 采集。检查完整解码、红绿画面变化和四角内容，记录输出参数、返回码和哈希，再运行阶段回归。样例和日志保存在本项目。
 合成样例和原始日志分别位于 `work/runs/phase3/recording/`、`work/runs/phase3/cli/` 和阶段日志目录。测试数据、可执行文件和 DLL 均为本地产物。

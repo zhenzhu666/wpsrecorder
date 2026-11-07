@@ -4,7 +4,7 @@
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
 - 当前阶段：Phase 3。T005–T008 技术验证通过。T009 的 WGC 路径已编译，采集合成窗口时被 Windows 拒绝，保留未完成。
-- 用户验收：Phase 1 和 Phase 2 已明确通过。Phase 3 待补齐 T009 和用户确认。最终统一验收尚未开始。
+- **用户验收** Phase 1、Phase 2 及 T005–T008 已明确通过。T009 和 Phase 3 整体验收待确认。
 - 推进方式：一次一个 Phase。每阶段结束回查范围与已有能力，回归后交用户复核。
 - Phase 3 基线与结果：分支 phase-3-recording，基线 fe1bfc4，开工前 CTest 4/4 通过。最终全量 CTest 6/7，唯一失败为 WGC `0x80070005`。合成 CLI 复跑 10/10 通过。两个 10 秒 MP4 分别完整解码 150 和 300 帧。
 - Phase 3 复跑与证据：[构建入口](docs/build-phase3.md)、[验证报告](docs/bootstrap-verification.md#phase-3-最薄录制闭环)。原始日志和合成产物在 work/runs/phase3/。
@@ -28,4 +28,4 @@
 - Git：当前在 phase-3-recording，保留 phase-2-foundation、phase-1-dependencies 和 main。阶段提交见 Git 历史及 work/runs/phase3/ 回执。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- 下一步：交用户复核已验证的 Phase 3 项目。T009 待在可用的专用测试环境补验。等待用户指令，Phase 4 尚未授权。
+- **下一步** 用户已要求补验 T009。已准备本地合成测试页，待用户确认主屏就绪后再采集。Phase 4 尚未授权。
