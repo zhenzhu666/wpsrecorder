@@ -275,3 +275,10 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - CLI 的录制模式为静音 H.264/MP4，显式传入输出路径。配置保存、其他格式及音频由各自任务承接。
 - 编码使用恒定帧率时间基。后台状态时长使用单调时钟，帧数来自已写入封装器的包。高负载下的长时间帧率稳定性和异步设备故障交付仍未验证。
 - 用户可复跑合成样例与 CLI 合约检查。T009 需补齐采集结果后再判断 Phase 3 整体验收。Phase 4 尚未授权。
+
+### T009 补验记录
+
+- 用户确认本地测试页能看到红绿切换与四角标记 01–04。该观察为合成输入检查。
+- 执行器以 Win32 前台窗口标题标记和主显示器物理范围做采集前检查。等待 90 秒后结果为 `fixture_not_foreground`，退出 2。随后检查现存可见窗口也没有找到同标题测试页。WGC 全屏命令未启动，未生成 MP4。
+- 非采集回归 `ctest --test-dir work/build-phase3-clean -C Release -E '^phase3.wgc_test_window$' --output-on-failure` 退出 0，6/6 通过。
+- 证据位于 `work/runs/phase3/t009-20261107-185003-540/capture.log` 和 `work/runs/phase3/t009-followup-regression.log`。T009 技术状态继续待补验。
