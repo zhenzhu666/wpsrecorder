@@ -54,6 +54,22 @@ $LASTEXITCODE
 
 请回报 `CreateForMonitor=` 所在行和退出码。如果是另一台机器，再附 Windows 版本。预检通过且合成桌面准备好后，继续单屏采集和阶段回归。
 
+## 本机 WGC 选择器对照
+
+当程序式预检返回 `0x80070005` 时，可以对照 Windows 的交互选择流程。从普通 PowerShell 运行：
+
+```powershell
+& .\work\runs\phase3\t009-picker-20261108\build\Release\t009_picker_probe.exe
+$LASTEXITCODE
+```
+
+先在探针提示框点确定，再在 Windows 选择器中选择主显示器并确认。探针只读取捕获目标的尺寸，无录制行为。 [Microsoft 桌面应用选择器说明](https://learn.microsoft.com/en-us/windows/apps/develop/ui/display-ui-objects)
+
+- `picker_result=allowed` 且退出 0 表示用户选择能获得目标，可在合成桌面上进一步验证 WGC 采集和编码。
+- `picker_result=canceled`、`picker_result=timeout_or_closed` 或 `picker_hresult` 需连同窗口实际表现和退出码记录。空目标不足以确定系统拒绝的具体原因。
+
+这项对照只覆盖交互式授权。正式 CLI 仍需验证它使用的 `CreateForMonitor` 路径。
+
 ## T009 全屏测试桌面
 
 生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。

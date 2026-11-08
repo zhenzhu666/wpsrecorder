@@ -303,3 +303,10 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 用户手动从 PowerShell 运行同一便携探针。主显示器可识别，`WGC_IsSupported=1`，`CreateForMonitor=0x80070005`，退出 1。用户查看 Windows 截图权限页后报告显示允许。用户提供的结果保存在 `work/runs/phase3/t009-readiness-20261108/user-power-shell.txt`。
 - 另以只读方式核对设备侧 `AllowScreenCapture` 和 `LetAppsAccessGraphicsCaptureProgrammatic` 的已知位置，未读到已配置值。本次读取的用户图形捕获同意项为 `NotSpecified`。检查的两个事件通道在本机未找到，最近 30 分钟的所查服务控制管理器错误事件中也无 `CaptureService` 匹配项。原始结果见同目录 `effective-screen-capture-policy.log` 和 `capture-events-console.log`。 [Microsoft 屏幕捕获策略](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowscreencapture)
 - 普通 PowerShell 与执行器均复现，截图权限页显示允许仍未能确认拒绝来源。当前环境预检失败，待另一台有权测试的 Windows 机器通过同一探针后，再采集合成主屏及运行全量回归。
+
+### T009 本机选择器对照
+
+- 在项目忽略目录 `work/runs/phase3/t009-picker-20261108/` 构建独立 x64 探针。使用拥有者 HWND 初始化 Windows `GraphicsCapturePicker`。探针没有启动捕获会话的代码。 [Microsoft 桌面应用选择器说明](https://learn.microsoft.com/en-us/windows/apps/develop/ui/display-ui-objects)
+- 第一版从执行器运行时完成初始化，随即返回空目标，探针报告 `picker_result=canceled`、退出 3。单凭该结果无法区分对话框未显示、系统未提供目标或用户取消。证据见 `picker-interactive.log`。
+- 增加手动确认后重建。手动版 `--check` 输出 `picker_initialized=1 session_started=0`，退出 0。证据见 `manual-build.log` 和 `manual-self-check.log`。等待用户在普通 PowerShell 完成选择器交互。未启动屏幕采集。
+- 同轮程序式探针仍在 `CreateForMonitor` 返回 `0x80070005`，退出 1。对照结果见 `direct-comparison.log`。
