@@ -38,6 +38,22 @@ $cli = '.\work\build-phase3-clean\Release\wpsrecorder_cli.exe'
 & $cli --status
 ```
 
+## T009 会话预检
+
+在准备录屏之前，从目标 Windows 的本地桌面登录。手动打开普通 PowerShell，从项目根目录运行下面的 x64 探针。它只尝试创建主显示器捕获目标，退出前不会启动捕获会话或读取帧。
+
+```powershell
+& .\work\runs\phase3\t009-readiness-20261108\t009_access_probe.exe
+$LASTEXITCODE
+```
+
+- 出现 `CreateForMonitor=0x00000000` 且退出码为 `0`，可进入下一节的合成桌面录制测试。实际帧交付还需要通过录制和解码验证。
+- 出现 `0x80070005` 表示当前调用被拒绝。单独的 `WGC_IsSupported=1` 只能说明 API 报告受支持。
+- 可以用 Win+R 打开 `ms-settings:privacy-graphicscaptureprogrammatic`，查看截图权限是否被禁用或由组织管理。页面是否可用因 Windows 版本和配置而异。 [Microsoft Windows 设置页面](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings)
+- 如果本机普通登录会话仍失败，优先用一台已有的 Windows 11 x64 电脑，在本机屏幕前登录并运行同一探针。先只复制探针 EXE，其 MSVC 运行库已静态链接，不依赖项目的 Qt 或 FFmpeg。探针通过后再在目标环境准备项目的构建依赖、主屏合成页和回归入口。虚拟机是否可用也以实际探针输出为准。
+
+请回报 `CreateForMonitor=` 所在行和退出码。如果是另一台机器，再附 Windows 版本。预检通过且合成桌面准备好后，继续单屏采集和阶段回归。
+
 ## T009 全屏测试桌面
 
 生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。

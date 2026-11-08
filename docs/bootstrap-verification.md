@@ -290,3 +290,10 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 在相同环境编译独立访问探针。STA、MTA 均找到主显示器，`GraphicsCaptureSession::IsSupported()` 均为真，两次 `CreateForMonitor` 都返回 `0x80070005`、退出 1。探针未启动捕获会话。所查图形捕获策略和同意项未返回已配置值，拒绝的具体来源未确定。 [Windows 图形捕获策略](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#letappsaccessgraphicscaptureprogrammatic)
 - 全量命令 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure` 为 6/7，退出 8。唯一失败项 `phase3.wgc_test_window` 在 `CreateForWindow` 返回同一错误。Phase 1、Phase 2、合成 MP4 和 CLI 回归通过。
 - 原始证据在 `work/runs/phase3/t009-20261107-185847-231/` 下的 `capture.log`、`access-probe.log` 和 `policy-readonly.log`。全量回归见 `work/runs/phase3/t009-fullscreen-ctest.log`。
+
+### T009 会话与服务预检
+
+- 2026-11-08 只读核对。Windows 26H2 构建 26300.9711。当前会话与活动控制台会话均为 1，客户端协议为 0，连接状态为 0。显卡为 NVIDIA GeForce RTX 4070 Laptop GPU，驱动版本 32.0.15.6624。证据见 `session.log`。
+- `CaptureService` 模板和当前会话的服务实例均存在，启动类型均为手动，查询时实例处于停止状态。手动为 Microsoft 所列默认值。仅凭这次状态无法判断拒绝原因。证据见 `capture-service.log`。 [Microsoft OneCore Capture Service](https://learn.microsoft.com/en-us/windows/application-management/per-user-services-in-windows#list-of-per-user-services)
+- 重跑原独立探针依然得到 `WGC_IsSupported=1`、`CreateForMonitor=0x80070005` 和退出码 1。以同一源码通过 MSVC 静态运行库重建 x64 便携版，`dumpbin /DEPENDENTS` 只列出 Windows 系统组件。本机执行便携版得到相同结果。探针和日志位于 `work/runs/phase3/t009-readiness-20261108/`。
+- [会话预检说明](build-phase3.md#t009-会话预检) 给出普通 PowerShell 和替代机器的检查方法。本轮只做预检，待环境通过后再运行单屏全屏采集和全量回归。

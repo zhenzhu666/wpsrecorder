@@ -1,6 +1,6 @@
 # 项目状态
 
-- 日期：2026-11-07，Asia/Shanghai。
+- 日期：2026-11-08，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
 - **当前阶段** Phase 3。T005–T008 技术验证通过。T009 已在合成测试页全屏时尝试录制，Windows 在创建主显示器捕获目标时返回 `0x80070005`，仍待补验。
@@ -28,4 +28,4 @@
 - Git：当前在 phase-3-recording，保留 phase-2-foundation、phase-1-dependencies 和 main。阶段提交见 Git 历史及 work/runs/phase3/ 回执。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 主屏就绪已验证。独立探针在 STA 和 MTA 均复现 WGC 拒绝，全量回归 6/7。T009 需要在允许创建 WGC 捕获目标的 Windows 登录会话复测。Phase 4 尚未授权。
+- **下一步** 本机活动控制台会话仍拒绝创建 WGC 捕获目标。已准备便携探针，待普通 PowerShell 或另一台测试机通过会话预检后复测。Phase 4 尚未授权。
