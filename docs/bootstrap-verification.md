@@ -310,3 +310,10 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 第一版从执行器运行时完成初始化，随即返回空目标，探针报告 `picker_result=canceled`、退出 3。单凭该结果无法区分对话框未显示、系统未提供目标或用户取消。证据见 `picker-interactive.log`。
 - 增加手动确认后重建。手动版 `--check` 输出 `picker_initialized=1 session_started=0`，退出 0。证据见 `manual-build.log` 和 `manual-self-check.log`。等待用户在普通 PowerShell 完成选择器交互。未启动屏幕采集。
 - 同轮程序式探针仍在 `CreateForMonitor` 返回 `0x80070005`，退出 1。对照结果见 `direct-comparison.log`。
+
+### T009 系统选择器与 GUI 进程对照
+
+- OneCore Capture Service 处于运行状态时，独立探针仍在 `CreateForMonitor` 返回 `0x80070005`、退出 1。服务未启动无法解释这次拒绝。证据见 `service-before.log` 和 `direct-before.log`。
+- 用同一访问探针源码构建 Windows GUI 子系统版本，先成功创建隐藏的自有 HWND，再调用 `CreateForMonitor`，同样返回 `0x80070005`、退出 1。证据见 `gui-probe/access.log`。
+- 通过探针自己的启动确认打开系统选择器，控件树确认出现“捕获 T009 WGC Picker Probe”，列表包含项目自己的测试窗口。系统选择器没有收到用户的 Windows 捕获确认，探针报告 `picker_result=timeout_or_closed`、退出 3。未获得目标，未启动捕获会话。证据见 `picker.log`。 [Microsoft GraphicsCapturePicker](https://learn.microsoft.com/en-us/windows/uwp/api/windows.graphics.capture.graphicscapturepicker.picksingleitemasync?view=winrt-22000)
+- 全量 CTest 6/7，退出 8。唯一失败项为 `phase3.wgc_test_window`，在 `CreateForWindow` 返回 `0x80070005`。证据见 `ctest.log`。本轮日志均在 `work/runs/phase3/t009-self-20261108/`。T009 技术状态仍未通过。

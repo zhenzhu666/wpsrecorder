@@ -63,7 +63,7 @@ $LASTEXITCODE
 $LASTEXITCODE
 ```
 
-先在探针提示框点确定，再在 Windows 选择器中选择主显示器并确认。探针只读取捕获目标的尺寸，无录制行为。 [Microsoft 桌面应用选择器说明](https://learn.microsoft.com/en-us/windows/apps/develop/ui/display-ui-objects)
+先在探针提示框点确定，再在 Windows 选择器中选择项目自有窗口 T009 WGC Picker Probe 并确认。探针只读取捕获目标的尺寸，无录制行为。 [Microsoft 桌面应用选择器说明](https://learn.microsoft.com/en-us/windows/apps/develop/ui/display-ui-objects)
 
 - `picker_result=allowed` 且退出 0 表示用户选择能获得目标，可在合成桌面上进一步验证 WGC 采集和编码。
 - `picker_result=canceled`、`picker_result=timeout_or_closed` 或 `picker_hresult` 需连同窗口实际表现和退出码记录。空目标不足以确定系统拒绝的具体原因。
