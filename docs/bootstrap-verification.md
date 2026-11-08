@@ -297,3 +297,9 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - `CaptureService` 模板和当前会话的服务实例均存在，启动类型均为手动，查询时实例处于停止状态。手动为 Microsoft 所列默认值。仅凭这次状态无法判断拒绝原因。证据见 `capture-service.log`。 [Microsoft OneCore Capture Service](https://learn.microsoft.com/en-us/windows/application-management/per-user-services-in-windows#list-of-per-user-services)
 - 重跑原独立探针依然得到 `WGC_IsSupported=1`、`CreateForMonitor=0x80070005` 和退出码 1。以同一源码通过 MSVC 静态运行库重建 x64 便携版，`dumpbin /DEPENDENTS` 只列出 Windows 系统组件。本机执行便携版得到相同结果。探针和日志位于 `work/runs/phase3/t009-readiness-20261108/`。
 - [会话预检说明](build-phase3.md#t009-会话预检) 给出普通 PowerShell 和替代机器的检查方法。本轮只做预检，待环境通过后再运行单屏全屏采集和全量回归。
+
+### T009 普通 PowerShell 对照
+
+- 用户手动从 PowerShell 运行同一便携探针。主显示器可识别，`WGC_IsSupported=1`，`CreateForMonitor=0x80070005`，退出 1。用户查看 Windows 截图权限页后报告显示允许。用户提供的结果保存在 `work/runs/phase3/t009-readiness-20261108/user-power-shell.txt`。
+- 另以只读方式核对设备侧 `AllowScreenCapture` 和 `LetAppsAccessGraphicsCaptureProgrammatic` 的已知位置，未读到已配置值。本次读取的用户图形捕获同意项为 `NotSpecified`。检查的两个事件通道在本机未找到，最近 30 分钟的所查服务控制管理器错误事件中也无 `CaptureService` 匹配项。原始结果见同目录 `effective-screen-capture-policy.log` 和 `capture-events-console.log`。 [Microsoft 屏幕捕获策略](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowscreencapture)
+- 普通 PowerShell 与执行器均复现，截图权限页显示允许仍未能确认拒绝来源。当前环境预检失败，待另一台有权测试的 Windows 机器通过同一探针后，再采集合成主屏及运行全量回归。

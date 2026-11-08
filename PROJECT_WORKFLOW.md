@@ -28,4 +28,4 @@
 - Git：当前在 phase-3-recording，保留 phase-2-foundation、phase-1-dependencies 和 main。阶段提交见 Git 历史及 work/runs/phase3/ 回执。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 本机活动控制台会话仍拒绝创建 WGC 捕获目标。已准备便携探针，待普通 PowerShell 或另一台测试机通过会话预检后复测。Phase 4 尚未授权。
+- **下一步** 用户在本机普通 PowerShell 复现 WGC 拒绝，截图权限页显示允许。待另一台有权测试的 Windows 机器通过便携探针后复测。Phase 4 尚未授权。
