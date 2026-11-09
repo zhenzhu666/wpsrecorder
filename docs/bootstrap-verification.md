@@ -352,4 +352,4 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 用户在清理后的单屏上选择整个主显示器。实录命令为 `wpsrecorder_cli.exe --record --pick-display --duration 6 --output <测试目录>/capture.mp4 --res 1280x720 --fps 15 --audio none`，退出 0。
 - ffprobe 核对 H.264、1280×720、15 fps、6.000 秒、90 帧。独立完整解码得到红色和绿色各 45 帧，全部四角标记通过。产物 SHA-256 为 `52ab3e5103215fc504f5eff60db53de3afc330b7bf26f325d59914821f9f2e70`。
 - 录制后全量 CTest 6/7，退出 8。唯一失败仍是程序式 WGC 窗口项的 `0x80070005`。排除该环境限制项后，核心回归 6/6，退出 0。按用户确认的本机正式 CLI 选择器口径，实际录制和核心回归已完成。其他 Windows 版本和 DPI 的 R3 兼容性尚未验证。
-- 样例及原始证据位于 `work/runs/phase3/t009-cli-picker/`，包括 `capture.mp4`、`capture.json`、`ffprobe-cli-display.json`、`cli-display.log` 及两份录制后回归日志。待用户确认结果。项目停在 Phase 3。
+- 样例及原始证据位于 `work/runs/phase3/t009-cli-picker/`，包括 `capture.mp4`、`capture.json`、`ffprobe-cli-display.json`、`cli-display.log` 及两份录制后回归日志。用户明确确认 T009 按选择器授权口径验收通过。确认后重新核对样片 SHA-256 并独立解码，90 帧的红绿与四角检查结果一致。项目停在 Phase 3。
