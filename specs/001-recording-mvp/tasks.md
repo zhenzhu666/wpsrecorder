@@ -58,9 +58,9 @@ Phase 1用户阶段验收已明确通过，并接受FFmpeg解码+Qt输出；Qt�
 - [x] T006 [US1] 在 src/recording/encoder.cpp、src/recording/muxer.cpp 实现 send-frame/receive-packet、时间基换算、交织和排空收尾，使用合成帧通过T005，保存依赖版本与输入/输出哈希。
 - [x] T007 [US1] 在 tests/contract/test_cli.py 写版本、定时录制、后台start/status/stop、空闲JSON、冲突参数和非零错误测试，依据 contracts/cli.md 断言并先确认失败。
 - [x] T008 [US1] 在 src/cli/main.cpp、src/cli/control_channel.cpp 连接统一会话和后台工作模式，通过T007；验证CLI stdout不混日志、指标来自worker，客户端结束不停止录制。
-- [ ] T009 [US1] 在 tests/integration/test_capture.py 写干净测试窗口内容/动态帧检查，失败后于 src/recording/video_capture.cpp 接入WGC全屏，验证R3及AC-01，不采集未授权桌面。
+- [x] T009 [US1] 在 tests/integration/test_capture.py 写干净测试窗口内容/动态帧检查，失败后于 src/recording/video_capture.cpp 接入WGC全屏，验证R3及AC-01，不采集未授权桌面。
 
-T009 的选择器授权全屏合成样片已完成独立解码验证。程序式合成窗口及主显示器目标仍被 Windows 拒绝（`0x80070005`），T009 仍待补验。
+T009 按用户确认的本机正式 CLI 选择器路径完成技术验收。实录和核心回归通过。程序式采集仍被 Windows 拒绝（`0x80070005`），其他 Windows 版本和 DPI 的 R3 兼容性未验证。用户对验收结果的确认单独记录。
 
 ## Phase 4: User Story 2 - 声音和时间线 (P1)
 
