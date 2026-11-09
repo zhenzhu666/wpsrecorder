@@ -60,7 +60,7 @@ Phase 1用户阶段验收已明确通过，并接受FFmpeg解码+Qt输出；Qt�
 - [x] T008 [US1] 在 src/cli/main.cpp、src/cli/control_channel.cpp 连接统一会话和后台工作模式，通过T007；验证CLI stdout不混日志、指标来自worker，客户端结束不停止录制。
 - [ ] T009 [US1] 在 tests/integration/test_capture.py 写干净测试窗口内容/动态帧检查，失败后于 src/recording/video_capture.cpp 接入WGC全屏，验证R3及AC-01，不采集未授权桌面。
 
-T009 的合成窗口和主显示器测试均在创建 WGC 捕获目标时被 Windows 拒绝（`0x80070005`）。全屏测试的前台就绪检查已通过，采集仍待补验，详见 Phase 3 验证报告。
+T009 的选择器授权全屏合成样片已完成独立解码验证。程序式合成窗口及主显示器目标仍被 Windows 拒绝（`0x80070005`），T009 仍待补验。
 
 ## Phase 4: User Story 2 - 声音和时间线 (P1)
 

@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <dwmapi.h>
+#include <initializer_list>
 
 namespace {
 LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -14,6 +15,18 @@ LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) 
         const HBRUSH brush = CreateSolidBrush(color);
         FillRect(dc, &paint.rcPaint, brush);
         DeleteObject(brush);
+        if (GetPropW(window, L"T009Fullscreen")) {
+            RECT client{};
+            GetClientRect(window, &client);
+            const int w = client.right;
+            const int h = client.bottom;
+            for (const int x : {0, w - w / 8}) {
+                for (const int y : {0, h - h / 8}) {
+                    const RECT marker{x, y, x + w / 8, y + h / 8};
+                    FillRect(dc, &marker, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+                }
+            }
+        }
         EndPaint(window, &paint);
         return 0;
     }

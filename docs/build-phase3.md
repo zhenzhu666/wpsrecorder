@@ -78,6 +78,14 @@ $LASTEXITCODE
 
 在系统选择器中选择 `wpsrecorder synthetic capture fixture`。探针核对窗口名、尺寸和纯色帧，只将匹配的帧交给现有编码器。独立测试检查 MP4 的尺寸、帧率、完整解码和红绿变化。主显示器全屏仍需单独验证。
 
+也可在已清理且明确授权的单显示器环境中测试选择器的全屏路径：
+
+```powershell
+& $py -B tests/integration/test_capture.py "$PWD/work/build-phase3-clean/Release/capture_probe.exe" $ff "$PWD/work/runs/phase3/t009-picker-display" --picker-display
+```
+
+只在系统选择器中选择整个主屏。若只有窗口可选，取消。探针会核对目标尺寸并将自有图案覆盖主屏，画面离开前台或出现不匹配像素就终止。成功时独立解码应得到 1280×720、15 fps、90 帧，四角标记可见且有红绿交替。该结果对应选择器授权的全屏路径，正式 CLI 使用的 `CreateForMonitor` 仍需单独验证。
+
 ## T009 全屏测试桌面
 
 生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。
