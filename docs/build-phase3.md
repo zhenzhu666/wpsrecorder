@@ -86,6 +86,20 @@ $LASTEXITCODE
 
 只在系统选择器中选择整个主屏。若只有窗口可选，取消。探针会核对目标尺寸并将自有图案覆盖主屏，画面离开前台或出现不匹配像素就终止。成功时独立解码应得到 1280×720、15 fps、90 帧，四角标记可见且有红绿交替。该结果对应选择器授权的全屏路径，正式 CLI 使用的 `CreateForMonitor` 仍需单独验证。
 
+## 正式 CLI 的选择器授权录制
+
+T009 在本机采用用户确认的正式 CLI 交互授权路径。普通 PowerShell 在项目根运行：
+
+```powershell
+& .\work\build-phase3-clean\Release\wpsrecorder_cli.exe --record --pick-display --duration 6 --output .\work\runs\t009-picker.mp4 --res 1280x720 --fps 15 --audio none
+```
+
+单屏合成回归入口如下。先清理测试桌面，程序会显示自有全屏合成图案。点击「Choose the primary display」，在 Windows 选择器里选整个主屏并确认。
+
+```powershell
+& $py -B tests/integration/test_capture.py "$PWD/work/build-phase3-clean/Release/capture_probe.exe" $ff "$PWD/work/runs/phase3/t009-cli-picker" --cli-display "$PWD/work/build-phase3-clean/Release/wpsrecorder_cli.exe"
+```
+
 ## T009 全屏测试桌面
 
 生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。

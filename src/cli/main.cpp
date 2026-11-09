@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     parser.addOptions({
         {"version", "Print the version"},
         {"record", "Record and wait for finalization"},
+        {"pick-display", "Request screen capture consent through the Windows picker"},
         {"start", "Start background recording"},
         {"stop", "Stop recording and finalize output"},
         {"status", "Print recording status as JSON"},
@@ -58,6 +59,8 @@ int main(int argc, char** argv) {
         if (names.count(name) != 1) return error(QString("Repeated option: --%1").arg(name));
     }
     if (parser.isSet("worker-channel") && action != "start") return error("Invalid worker invocation");
+    const bool pickDisplay = parser.isSet("pick-display");
+    if (pickDisplay && action != "record") return error("--pick-display requires --record");
     if (action == "version") {
         QTextStream(stdout) << app.applicationVersion() << Qt::endl;
         return 0;
@@ -89,7 +92,7 @@ int main(int argc, char** argv) {
     options.height = resolution.captured(2).toInt();
 
     if (action == "record" || parser.isSet("worker-channel"))
-        return runWorker(options, parser.value("worker-channel"), synthetic);
+        return runWorker(options, parser.value("worker-channel"), synthetic, pickDisplay);
     if (const QString invalid = validateOptions(options); !invalid.isEmpty()) return error(invalid);
     QStringList workerArgs{"--start", "--output", options.output, "--res", parser.value("res"),
                            "--fps", parser.value("fps"), "--audio", options.audio};

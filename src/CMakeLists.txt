@@ -72,7 +72,7 @@ find_path(CPPWINRT_INCLUDE NAMES winrt/Windows.Graphics.Capture.h
 target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp)
 target_include_directories(wpsrecorder_recording PRIVATE "${CPPWINRT_INCLUDE}")
 target_compile_definitions(wpsrecorder_recording PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi windowsapp)
+target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi dwmapi windowsapp)
 
 function(add_recorder_cli target)
     add_executable(${target} cli/main.cpp cli/control_channel.cpp)

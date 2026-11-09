@@ -142,7 +142,7 @@ QJsonObject requestWorker(const QByteArray& command) {
     return failure("Unexpected recording worker reply");
 }
 
-int runWorker(const RecordingOptions& options, const QString& startupChannel, bool synthetic) {
+int runWorker(const RecordingOptions& options, const QString& startupChannel, bool synthetic, bool pickDisplay) {
     QLocalSocket startup;
     if (!startupChannel.isEmpty()) {
         startup.connectToServer(startupChannel);
@@ -177,8 +177,9 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         frame = QImage(32, 32, QImage::Format_RGB32);
         frame.fill(qRgb(230, 40, 30));
     } else {
-        capture = std::make_unique<VideoCapture>();
-        if (const auto error = capture->openDisplay(); !error.isEmpty()) return failStartup(error);
+        capture = std::make_unique<VideoCapture>(pickDisplay);
+        const auto error = pickDisplay ? capture->openDisplayWithPicker() : capture->openDisplay();
+        if (!error.isEmpty()) return failStartup(error);
         QDeadlineTimer firstFrame(4500);
         while (frame.isNull() && !firstFrame.hasExpired()) {
             if (const auto error = capture->poll(frame); !error.isEmpty()) return failStartup(error);

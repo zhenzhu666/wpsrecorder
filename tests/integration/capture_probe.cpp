@@ -23,6 +23,17 @@ bool fixtureInFront(HWND window, const RECT& area) {
     return GetForegroundWindow() == window && GetWindowRect(window, &bounds) && EqualRect(&bounds, &area);
 }
 
+bool coverDisplay(HWND window, const RECT& area, HWND order) {
+    if (!SetPropW(window, L"T009Fullscreen", reinterpret_cast<HANDLE>(1)) ||
+        !SetWindowPos(window, order, area.left, area.top, area.right - area.left, area.bottom - area.top,
+                      SWP_SHOWWINDOW)) return false;
+    SetForegroundWindow(window);
+    InvalidateRect(window, nullptr, FALSE);
+    UpdateWindow(window);
+    DwmFlush();
+    return true;
+}
+
 QString openPicker(HWND window, wpsrecorder::VideoCapture& capture, const RECT* display, QSize& sourceSize) {
     try {
         if (display) SetWindowTextW(window, L"T009 fullscreen display fixture");
@@ -57,14 +68,8 @@ QString openPicker(HWND window, wpsrecorder::VideoCapture& capture, const RECT* 
         if (display) {
             if (size.Width != display->right - display->left || size.Height != display->bottom - display->top)
                 return "Selected target does not match the single display";
-            if (!SetPropW(window, L"T009Fullscreen", reinterpret_cast<HANDLE>(1)) ||
-                !SetWindowPos(window, HWND_TOPMOST, display->left, display->top, size.Width, size.Height,
-                              SWP_SHOWWINDOW))
+            if (!coverDisplay(window, *display, HWND_TOPMOST))
                 return "Cannot cover the display with the synthetic fixture";
-            SetForegroundWindow(window);
-            InvalidateRect(window, nullptr, FALSE);
-            UpdateWindow(window);
-            DwmFlush();
             if (!fixtureInFront(window, *display)) return "Synthetic fixture is not foreground and full screen";
         } else {
             RECT bounds{};
@@ -104,10 +109,11 @@ bool isSyntheticFrame(const QImage& frame, const QSize& size, bool corners) {
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    const bool fullscreen = args.size() == 3 && args[1] == "--picker-display";
+    const bool fixtureOnly = args.size() == 2 && args[1] == "--fixture-display";
+    const bool fullscreen = fixtureOnly || (args.size() == 3 && args[1] == "--picker-display");
     const bool picker = fullscreen || (args.size() == 3 && args[1] == "--picker");
     if (args.size() != 2 && !picker) return 2;
-    if (picker) {
+    if (picker || fixtureOnly) {
         winrt::init_apartment(winrt::apartment_type::single_threaded);
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
@@ -124,6 +130,19 @@ int main(int argc, char** argv) {
     if (!window) {
         QTextStream(stderr) << "Cannot create the synthetic capture window" << Qt::endl;
         return 2;
+    }
+    if (fixtureOnly) {
+        SetWindowTextW(window, L"T009 CLI fullscreen synthetic fixture");
+        if (!coverDisplay(window, *display, HWND_TOP)) return 2;
+        QTextStream(stdout) << "fixture_ready" << Qt::endl;
+        QElapsedTimer deadline;
+        deadline.start();
+        while (IsWindow(window) && deadline.elapsed() < 150000) {
+            MSG message{};
+            while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&message);
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);
+        }
+        return 0;
     }
     wpsrecorder::RecordingOptions options;
     options.output = args.last();

@@ -5,6 +5,12 @@
 namespace {
 LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
+    case WM_KEYDOWN:
+        if (wparam == VK_ESCAPE) {
+            DestroyWindow(window);
+            return 0;
+        }
+        break;
     case WM_TIMER:
         InvalidateRect(window, nullptr, FALSE);
         return 0;
@@ -32,8 +38,9 @@ LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) 
     }
 
     default:
-        return DefWindowProcW(window, message, wparam, lparam);
+        break;
     }
+    return DefWindowProcW(window, message, wparam, lparam);
 }
 }
 

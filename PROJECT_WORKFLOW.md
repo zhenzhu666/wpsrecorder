@@ -28,4 +28,4 @@
 - Git：当前在 phase-3-recording，保留 phase-2-foundation、phase-1-dependencies 和 main。阶段提交见 Git 历史及 work/runs/phase3/ 回执。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** Windows 选择器授权的合成全屏录制已生成并完整解码 90 帧。正式 CLI 主屏路径和自动 WGC 窗口测试仍被 Windows 拒绝，T009 待补验。Phase 4 尚未授权。
+- **下一步** 用户确认以正式 CLI 的选择器授权路径验收本机 T009。已接入 `--record --pick-display`，Release 与 CLI 合约回归通过，待用户确认合成桌面后运行真实 CLI 录制。程序式路径仍被拒绝。Phase 4 尚未授权。

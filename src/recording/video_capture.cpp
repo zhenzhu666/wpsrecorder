@@ -1,5 +1,8 @@
 #include "video_capture.h"
+#include <QtCore/QDeadlineTimer>
 #include <windows.h>
+#include <shobjidl_core.h>
+#include <dwmapi.h>
 #include <d3d11.h>
 #include <dxgi.h>
 #include <roapi.h>
@@ -25,8 +28,38 @@ QString captureError(const char* operation, const hresult_error& error) {
 }
 }
 
+namespace {
+LRESULT CALLBACK pickerHostProcedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_COMMAND && LOWORD(wparam) == IDOK) {
+        SetWindowLongPtrW(window, GWLP_USERDATA, 1);
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+struct PickerHost {
+    HWND window = nullptr;
+    ~PickerHost() { close(); }
+    void close() {
+        if (IsWindow(window)) DestroyWindow(window);
+        window = nullptr;
+    }
+};
+
+void pumpPickerMessages() {
+    MSG message{};
+    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
+    MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);
+}
+}
+
 struct VideoCapture::Impl {
-    const HRESULT apartment = RoInitialize(RO_INIT_MULTITHREADED);
+    explicit Impl(bool interactive)
+        : apartment(RoInitialize(interactive ? RO_INIT_SINGLETHREADED : RO_INIT_MULTITHREADED)) {}
+    const HRESULT apartment;
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
     com_ptr<ID3D11Texture2D> staging;
@@ -59,6 +92,61 @@ struct VideoCapture::Impl {
             return startCapture(true);
         } catch (const hresult_error& error) {
             return captureError(operation, error);
+        }
+    }
+
+    QString openDisplayWithPicker() {
+        using winrt::Windows::Foundation::AsyncStatus;
+        try {
+            check_hresult(apartment);
+            if (!GraphicsCaptureSession::IsSupported()) return "Windows Graphics Capture is unavailable";
+            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            MONITORINFO monitor{sizeof(MONITORINFO)};
+            if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor))
+                return "Cannot identify the primary display";
+
+            const HINSTANCE module = GetModuleHandleW(nullptr);
+            WNDCLASSW type{};
+            type.lpfnWndProc = pickerHostProcedure;
+            type.hInstance = module;
+            type.lpszClassName = L"WpsRecorderDisplayPickerHost";
+            type.hCursor = LoadCursor(nullptr, IDC_ARROW);
+            type.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+            if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+                return "Cannot register the capture consent window";
+            PickerHost owner{CreateWindowExW(0, type.lpszClassName, L"wpsrecorder display consent",
+                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 390, 110,
+                nullptr, nullptr, module, nullptr)};
+            if (!owner.window || !CreateWindowExW(0, L"BUTTON", L"Choose the primary display",
+                WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 16, 12, 330, 36, owner.window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)), module, nullptr))
+                return "Cannot create the capture consent window";
+            ShowWindow(owner.window, SW_SHOWNORMAL);
+
+            QDeadlineTimer deadline(90000);
+            while (IsWindow(owner.window) && !GetWindowLongPtrW(owner.window, GWLP_USERDATA) &&
+                   !deadline.hasExpired()) pumpPickerMessages();
+            if (!IsWindow(owner.window) || deadline.hasExpired()) return "Display selection canceled or timed out";
+
+            GraphicsCapturePicker picker;
+            check_hresult(picker.as<IInitializeWithWindow>()->Initialize(owner.window));
+            auto selection = picker.PickSingleItemAsync();
+            while (selection.Status() == AsyncStatus::Started && IsWindow(owner.window) &&
+                   !deadline.hasExpired()) pumpPickerMessages();
+            if (selection.Status() == AsyncStatus::Started) selection.Cancel();
+            if (selection.Status() == AsyncStatus::Canceled || deadline.hasExpired() || !IsWindow(owner.window))
+                return "Display selection canceled or timed out";
+            item = selection.GetResults();
+            if (!item) return "No display selected";
+            const auto selected = item.Size();
+            if (selected.Width != monitor.rcMonitor.right - monitor.rcMonitor.left ||
+                selected.Height != monitor.rcMonitor.bottom - monitor.rcMonitor.top)
+                return "Choose the entire primary display in the Windows picker";
+            owner.close();
+            DwmFlush();
+            return startCapture(true);
+        } catch (const hresult_error& error) {
+            return captureError("Select primary display", error);
         }
     }
 
@@ -123,11 +211,15 @@ struct VideoCapture::Impl {
     }
 };
 
-VideoCapture::VideoCapture() : impl_(std::make_unique<Impl>()) {}
+VideoCapture::VideoCapture(bool interactive) : impl_(std::make_unique<Impl>(interactive)) {}
 VideoCapture::~VideoCapture() = default;
 
 QString VideoCapture::openDisplay() {
     return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), nullptr);
+}
+
+QString VideoCapture::openDisplayWithPicker() {
+    return impl_->openDisplayWithPicker();
 }
 
 QString VideoCapture::openTestWindow(quintptr hwnd) {

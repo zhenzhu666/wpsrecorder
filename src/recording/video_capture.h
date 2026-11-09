@@ -7,9 +7,10 @@ namespace winrt::Windows::Graphics::Capture { struct GraphicsCaptureItem; }
 namespace wpsrecorder {
 class VideoCapture {
 public:
-    VideoCapture();
+    explicit VideoCapture(bool interactive = false);
     ~VideoCapture();
     QString openDisplay();
+    QString openDisplayWithPicker();
     QString openTestWindow(quintptr hwnd);
     QString openAuthorizedItem(const winrt::Windows::Graphics::Capture::GraphicsCaptureItem& item);
     // A null image with no error means WGC has not delivered a new frame.

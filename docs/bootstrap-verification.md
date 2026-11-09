@@ -340,3 +340,9 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 独立 Win32 进程中，`GetCurrentPackageFullName` 返回 15700（无包身份），查询 `graphicsCaptureProgrammatic` 的 `CheckAccess` 返回 `0x80070005`，`CreateForMonitor` 也返回 `0x80070005`。这里只查询权限与尝试创建捕获目标，未请求系统授权或启动捕获。证据见 `work/runs/phase3/t009-capability/check-access.log`。
 - Microsoft 的 `TryCreateFromDisplayId` 路线要求包清单声明 `graphicsCaptureProgrammatic`，并先执行程序式授权请求。该要求针对该 WinRT 路线，上述探针不足以判定本机经典 Win32 `CreateForMonitor` 被拒的原因。 [Microsoft TryCreateFromDisplayId](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.graphicscaptureitem.trycreatefromdisplayid)
 - 已构建同进程对照探针，静默自检退出 0。探针将在同一进程内比较选择器确认前后的 `CreateForMonitor`，仅创建捕获目标。人工确认结果待记录，探针及构建证据位于 `work/runs/phase3/t009-same-process/`。
+
+### T009 正式 CLI 选择器授权
+
+- 同进程对照选择了 1920×1080 主屏，选择器返回有效目标。确认前后的 `CreateForMonitor` 均为 `0x80070005`，没有启动采集。证据见 `work/runs/phase3/t009-same-process/interactive-comparison.log`。
+- 用户确认用正式 CLI 通过 Windows 选择器授权验收。在既有 `--record` 增加显式 `--pick-display`，沿用同一录制会话和编码器。原参数调用和后台动作继续走程序式路径。
+- 新参数测试先复现未知选项，Release 构建及 CLI 契约测试通过。全量 CTest 6/7，程序式窗口采集项仍返回 `0x80070005`。正式 CLI 的合成全屏录制待完成。构建与回归证据见 `work/runs/phase3/t009-cli-picker/`。

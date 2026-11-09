@@ -52,6 +52,13 @@ def main():
                                             avg_fps=0, mem_mb=0, cpu_pct=0)
             call('--stop', success=False)
             call('--version', '--status', success=False, driver=args.cli)
+            call('--version', '--pick-display', success=False, driver=args.cli)
+            assert '--pick-display requires --record' in log[-1]['stderr'], log[-1]
+            call('--start', '--pick-display', '--output', 'invalid.mp4', success=False, driver=args.cli)
+            assert '--pick-display requires --record' in log[-1]['stderr'], log[-1]
+            call('--record', '--pick-display', '--duration', 'NaN', '--output', 'invalid.mp4',
+                 success=False, driver=args.cli)
+            assert 'Unknown option' not in log[-1]['stderr'], log[-1]
             call('--record', '--output', 'invalid.mp4', success=False)
             call('--record', '--duration', 'NaN', '--output', 'invalid.mp4', success=False)
             call('--record', '--duration', '1', '--output', 'invalid.mp4', '--res', '641x360', success=False)
