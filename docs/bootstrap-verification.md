@@ -334,3 +334,9 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - `--picker-display` 在前版探针退出 2 后实现。Release 构建通过，独立四角检查接受 FFmpeg 合成样例并拒绝缺角样例。初轮全屏选择得到窗口目标，随后窗口复测选择得到 1920×1080 目标，二者均在采集前因目标不匹配退出。
 - 用户从系统选择器选择单个 1920×1080 主显示器。探针确认全屏合成窗口的前台与边界，并逐帧检查原始画面的红绿底色和四角。WGC → D3D11 → 原有 MP4 编码链路成功。ffprobe 确认 H.264、1280×720、15 fps、6 秒、90 帧。独立完整解码得到红色 45 帧、绿色 45 帧，每帧四角通过。样例、SHA-256、解码及选择日志位于 `work/runs/phase3/t009-picker-display/`。
 - 同轮 `CreateForMonitor` 仍返回 `0x80070005`。全量 CTest 为 6/7，退出 8，唯一失败项为程序式 WGC 窗口捕获，同样返回 `0x80070005`。记录见 `direct-after-picker.log` 与 `final-regression.log`。正式 CLI 的主屏录制及 R3 完整兼容性仍未验证。
+
+### T009 应用级授权诊断
+
+- 独立 Win32 进程中，`GetCurrentPackageFullName` 返回 15700（无包身份），查询 `graphicsCaptureProgrammatic` 的 `CheckAccess` 返回 `0x80070005`，`CreateForMonitor` 也返回 `0x80070005`。这里只查询权限与尝试创建捕获目标，未请求系统授权或启动捕获。证据见 `work/runs/phase3/t009-capability/check-access.log`。
+- Microsoft 的 `TryCreateFromDisplayId` 路线要求包清单声明 `graphicsCaptureProgrammatic`，并先执行程序式授权请求。该要求针对该 WinRT 路线，上述探针不足以判定本机经典 Win32 `CreateForMonitor` 被拒的原因。 [Microsoft TryCreateFromDisplayId](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.graphicscaptureitem.trycreatefromdisplayid)
+- 已构建同进程对照探针，静默自检退出 0。探针将在同一进程内比较选择器确认前后的 `CreateForMonitor`，仅创建捕获目标。人工确认结果待记录，探针及构建证据位于 `work/runs/phase3/t009-same-process/`。
