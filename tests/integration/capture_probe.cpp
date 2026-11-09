@@ -7,25 +7,82 @@
 
 #include <windows.h>
 
-HWND showCaptureWindow();
+#include <shobjidl_core.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Graphics.Capture.h>
+
+HWND showCaptureWindow(bool borderless);
+
+namespace {
+using namespace winrt::Windows::Graphics::Capture;
+using winrt::Windows::Foundation::AsyncStatus;
+
+QString openPicker(HWND window, wpsrecorder::VideoCapture& capture) {
+    try {
+        GraphicsCapturePicker picker;
+        winrt::check_hresult(picker.as<IInitializeWithWindow>()->Initialize(window));
+        if (MessageBoxW(window, L"Click OK, then choose only the wpsrecorder synthetic capture fixture window.",
+                L"T009 synthetic window recording", MB_OKCANCEL | MB_SETFOREGROUND) != IDOK)
+            return "Synthetic window capture not requested";
+        SetForegroundWindow(window);
+        auto operation = picker.PickSingleItemAsync();
+        QElapsedTimer deadline;
+        deadline.start();
+        while (operation.Status() == AsyncStatus::Started && deadline.elapsed() < 90000 && IsWindow(window)) {
+            MSG message{};
+            while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&message);
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 50, QS_ALLINPUT);
+        }
+        if (operation.Status() == AsyncStatus::Started) {
+            operation.Cancel();
+            return "Timed out waiting for a synthetic window selection";
+        }
+        const auto item = operation.GetResults();
+        if (!item) return "No capture target selected";
+        const auto size = item.Size();
+        if (item.DisplayName() != L"wpsrecorder synthetic capture fixture" || size.Width != 320 || size.Height != 240)
+            return "Selected target does not match the synthetic fixture";
+        return capture.openAuthorizedItem(item);
+    } catch (const winrt::hresult_error& error) {
+        return QString("Windows capture picker failed (0x%1)").arg(static_cast<quint32>(error.code().value), 8, 16, QChar('0'));
+    }
+}
+
+bool isSyntheticFrame(const QImage& frame) {
+    if (frame.size() != QSize(320, 240)) return false;
+    const QRgb expected = frame.pixel(0, 0) | 0xff000000;
+    if (expected != qRgb(210, 35, 30) && expected != qRgb(25, 205, 45)) return false;
+    for (int y = 0; y < frame.height(); ++y) {
+        const auto* row = reinterpret_cast<const QRgb*>(frame.constScanLine(y));
+        for (int x = 0; x < frame.width(); ++x)
+            if ((row[x] | 0xff000000) != expected) return false;
+    }
+    return true;
+}
+}
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    if (args.size() != 2) return 2;
-    const HWND window = showCaptureWindow();
+    const bool picker = args.size() == 3 && args[1] == "--picker";
+    if (args.size() != 2 && !picker) return 2;
+    if (picker) {
+        winrt::init_apartment(winrt::apartment_type::single_threaded);
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+    const HWND window = showCaptureWindow(picker);
     if (!window) {
         QTextStream(stderr) << "Cannot create the synthetic capture window" << Qt::endl;
         return 2;
     }
     wpsrecorder::RecordingOptions options;
-    options.output = args[1];
+    options.output = args.last();
     options.width = 320;
     options.height = 240;
     options.fps = 15;
     wpsrecorder::VideoCapture capture;
     wpsrecorder::VideoWriter writer;
-    QString error = capture.openTestWindow(reinterpret_cast<quintptr>(window));
+    QString error = picker ? openPicker(window, capture) : capture.openTestWindow(reinterpret_cast<quintptr>(window));
     if (error.isEmpty()) error = writer.open(options);
     QElapsedTimer timeout;
     timeout.start();
@@ -36,6 +93,10 @@ int main(int argc, char** argv) {
         QImage image;
         error = capture.poll(image);
         if (error.isEmpty() && !image.isNull()) {
+            if (picker && !isSyntheticFrame(image)) {
+                error = "Captured frame does not match the synthetic fixture";
+                break;
+            }
             error = writer.write(image);
             ++frames;
         }

@@ -2,6 +2,8 @@
 #include <QtGui/QImage>
 #include <memory>
 
+namespace winrt::Windows::Graphics::Capture { struct GraphicsCaptureItem; }
+
 namespace wpsrecorder {
 class VideoCapture {
 public:
@@ -9,6 +11,7 @@ public:
     ~VideoCapture();
     QString openDisplay();
     QString openTestWindow(quintptr hwnd);
+    QString openAuthorizedItem(const winrt::Windows::Graphics::Capture::GraphicsCaptureItem& item);
     // A null image with no error means WGC has not delivered a new frame.
     QString poll(QImage& image);
 private:

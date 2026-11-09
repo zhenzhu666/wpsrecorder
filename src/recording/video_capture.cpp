@@ -56,7 +56,16 @@ struct VideoCapture::Impl {
                 check_hresult(factory->CreateForWindow(window, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
             else
                 check_hresult(factory->CreateForMonitor(monitor, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
-            operation = "Prepare D3D11 capture device";
+            return startCapture(true);
+        } catch (const hresult_error& error) {
+            return captureError(operation, error);
+        }
+    }
+
+    QString startCapture(bool includeCursor) {
+        if (!item) return "No authorized capture target";
+        const char* operation = "Prepare D3D11 capture device";
+        try {
             size = item.Size();
             item.Closed([flag = closed](const auto&, const auto&) { *flag = true; });
             check_hresult(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
@@ -67,6 +76,7 @@ struct VideoCapture::Impl {
                 DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, size);
             session = pool.CreateCaptureSession(item);
             operation = "Start Windows Graphics Capture session";
+            if (!includeCursor) session.IsCursorCaptureEnabled(false);
             session.StartCapture();
             return {};
         } catch (const hresult_error& error) {
@@ -123,6 +133,11 @@ QString VideoCapture::openDisplay() {
 QString VideoCapture::openTestWindow(quintptr hwnd) {
     if (!hwnd || !IsWindow(reinterpret_cast<HWND>(hwnd))) return "Invalid test window";
     return impl_->open(nullptr, reinterpret_cast<HWND>(hwnd));
+}
+
+QString VideoCapture::openAuthorizedItem(const GraphicsCaptureItem& item) {
+    impl_->item = item;
+    return impl_->startCapture(false);
 }
 
 QString VideoCapture::poll(QImage& image) {

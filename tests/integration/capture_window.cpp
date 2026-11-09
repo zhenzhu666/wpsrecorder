@@ -24,21 +24,21 @@ LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) 
 }
 }
 
-HWND showCaptureWindow() {
+HWND showCaptureWindow(bool borderless) {
     const HINSTANCE instance = GetModuleHandleW(nullptr);
     WNDCLASSW type{};
     type.hInstance = instance;
     type.lpfnWndProc = paint;
     type.lpszClassName = L"WpsRecorderSyntheticCapture";
     if (!RegisterClassW(&type)) return nullptr;
-    constexpr DWORD style = WS_OVERLAPPEDWINDOW;
+    const DWORD style = borderless ? WS_POPUP : WS_OVERLAPPEDWINDOW;
     RECT size{0, 0, 320, 240};
     if (!AdjustWindowRect(&size, style, FALSE)) return nullptr;
-    const HWND window = CreateWindowExW(WS_EX_NOACTIVATE,
+    const HWND window = CreateWindowExW(borderless ? 0 : WS_EX_NOACTIVATE,
         type.lpszClassName, L"wpsrecorder synthetic capture fixture", style,
         80, 80, size.right - size.left, size.bottom - size.top, nullptr, nullptr, instance, nullptr);
     if (!window || !SetTimer(window, 1, 30, nullptr)) return nullptr;
-    ShowWindow(window, SW_SHOWNOACTIVATE);
+    ShowWindow(window, borderless ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);
     UpdateWindow(window);
     DwmFlush();
     return IsWindowVisible(window) ? window : nullptr;

@@ -47,7 +47,9 @@ set_tests_properties(phase3.synthetic_mp4 PROPERTIES TIMEOUT 180)
 
 
 add_executable(capture_probe integration/capture_probe.cpp integration/capture_window.cpp)
-target_link_libraries(capture_probe PRIVATE wpsrecorder_recording dwmapi)
+target_link_libraries(capture_probe PRIVATE wpsrecorder_recording dwmapi windowsapp)
+target_include_directories(capture_probe PRIVATE "${CPPWINRT_INCLUDE}")
+target_compile_definitions(capture_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 set_target_properties(capture_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 phase1_runtime(capture_probe)
 add_test(NAME phase3.wgc_test_window

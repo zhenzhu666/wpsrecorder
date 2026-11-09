@@ -70,6 +70,14 @@ $LASTEXITCODE
 
 这项对照只覆盖交互式授权。正式 CLI 仍需验证它使用的 `CreateForMonitor` 路径。
 
+若选择器能返回目标，可在同一桌面验证合成窗口的实际 WGC 采集。在项目根目录完成 Release 构建后，运行：
+
+```powershell
+& $py -B tests/integration/test_capture.py "$PWD/work/build-phase3-clean/Release/capture_probe.exe" $ff "$PWD/work/runs/phase3/t009-picker-media" --picker
+```
+
+在系统选择器中选择 `wpsrecorder synthetic capture fixture`。探针核对窗口名、尺寸和纯色帧，只将匹配的帧交给现有编码器。独立测试检查 MP4 的尺寸、帧率、完整解码和红绿变化。主显示器全屏仍需单独验证。
+
 ## T009 全屏测试桌面
 
 生产 CLI 的 `--record` 和 `--start` 会采集当前主显示器。采集前由用户准备并确认测试桌面。
