@@ -317,3 +317,8 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 用同一访问探针源码构建 Windows GUI 子系统版本，先成功创建隐藏的自有 HWND，再调用 `CreateForMonitor`，同样返回 `0x80070005`、退出 1。证据见 `gui-probe/access.log`。
 - 通过探针自己的启动确认打开系统选择器，控件树确认出现“捕获 T009 WGC Picker Probe”，列表包含项目自己的测试窗口。系统选择器没有收到用户的 Windows 捕获确认，探针报告 `picker_result=timeout_or_closed`、退出 3。未获得目标，未启动捕获会话。证据见 `picker.log`。 [Microsoft GraphicsCapturePicker](https://learn.microsoft.com/en-us/windows/uwp/api/windows.graphics.capture.graphicscapturepicker.picksingleitemasync?view=winrt-22000)
 - 全量 CTest 6/7，退出 8。唯一失败项为 `phase3.wgc_test_window`，在 `CreateForWindow` 返回 `0x80070005`。证据见 `ctest.log`。本轮日志均在 `work/runs/phase3/t009-self-20261108/`。T009 技术状态仍未通过。
+
+### T009 选择器授权确认
+
+- 2026-11-09 打开 Windows 选择器，用户选择项目自有测试窗口并确认。探针返回 `picker_result=allowed width=426 height=173 session_started=0`，退出 0。目标获取已验证，本次没有启动捕获会话。
+- 随后独立程序式预检仍在 `CreateForMonitor` 返回 `0x80070005`、退出 1。需分别验证已授权合成窗口的采集与正式 CLI 的主屏路径。原始日志见 `work/runs/phase3/t009-picker-confirm-20261109-220414/`。
