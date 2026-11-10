@@ -21,6 +21,11 @@ QString validateOptions(const RecordingOptions& options) {
         return "Output extension does not match the container";
     if (options.countdownSeconds != 0 && options.countdownSeconds != 3 && options.countdownSeconds != 5)
         return "Countdown must be 0, 3 or 5 seconds";
+    if (const auto error = validateCaptureTarget(options); !error.isEmpty()) return error;
+    return validateOutputPath(options.output);
+}
+
+QString validateCaptureTarget(const RecordingOptions& options) {
     if (options.target == "display") {
         if (options.displayIndex < 0) return "Display index must not be negative";
     } else if (options.target == "window") {
@@ -28,6 +33,6 @@ QString validateOptions(const RecordingOptions& options) {
     } else if (options.target == "region") {
         if (options.region.width() <= 0 || options.region.height() <= 0) return "Capture region must not be empty";
     } else return "Unknown capture target";
-    return validateOutputPath(options.output);
+    return {};
 }
 }

@@ -1,0 +1,25 @@
+#include "recording/compositor.h"
+#include <gtest/gtest.h>
+
+using namespace wpsrecorder;
+
+TEST(CaptureCoordinates, RegionUsesMonitorLocalPhysicalPixels) {
+    EXPECT_EQ(physicalRegion(QRect(10, 20, 40, 30), QSize(160, 120), QSize(240, 180)),
+              QRect(15, 30, 60, 45));
+    EXPECT_EQ(physicalRegion(QRect(1, 1, 2, 2), QSize(8, 8), QSize(10, 10)),
+              QRect(1, 1, 3, 3));
+}
+
+TEST(CaptureCoordinates, CropKeepsCursorRelativeToRegionAndWindowFitsCanvas) {
+    QImage source(8, 4, QImage::Format_RGB32);
+    source.fill(Qt::red);
+    source.setPixelColor(5, 2, Qt::white);
+    const auto crop = composeFrame(source, QRect(4, 1, 3, 3));
+    ASSERT_EQ(crop.size(), QSize(3, 3));
+    EXPECT_EQ(crop.pixelColor(1, 1), QColor(Qt::white));
+    EXPECT_TRUE(composeFrame(source, QRect(6, 0, 4, 2)).isNull());
+    const auto fitted = composeFrame(source, {}, QSize(8, 8));
+    EXPECT_EQ(fitted.size(), QSize(8, 8));
+    EXPECT_EQ(fitted.pixelColor(5, 4), QColor(Qt::white));
+    EXPECT_EQ(fitted.pixelColor(0, 0), QColor(Qt::black));
+}

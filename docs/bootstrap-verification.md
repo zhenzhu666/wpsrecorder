@@ -376,3 +376,12 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 系统回环播放 3 秒 660 Hz 测试音，读回 301 个音频包、144480 个重采样后的样本帧，660 Hz 幅度 0.0958807，退出 0。见 `system-endpoint.log`。
 - 麦克风初测信号很弱，峰值 0.000666411。提示用户在麦克风附近发声后，三个短窗均取得约 19.5 万个样本帧，峰值分别为 0.170467、0.241836、0.218278，均退出 0。见 `mic-endpoint.log` 和 `mic-stimulus.log`。
 - 两个真实音频端点的短时采集均通过。证据与探针源码在 `work/runs/phase4/followup-20261110-104448/`。真实双路混音和实际录屏的长时间同步待实测。
+
+## Phase 5 范围截图与设置
+
+- 2026-11-10，从 `ec4c2ab` 开始 T014–T016，Phase 4 已获用户确认验收。Windows 26H2 26300.9711、MSVC 19.44、Qt 5.15.11、CMake 3.28.1，FFmpeg 沿用项目依赖锁。先编译新增坐标、截图和设置测试，因功能头文件缺失而失败，见 `work/runs/phase5/red.log`。实现后 `cmake --build work/build-phase3-clean --config Release --parallel 1 -- /nr:false` 退出 0，见 `build-verified.log`。
+- AC-05 实录只采集用户从系统选择器确认的项目纯色窗口。首轮目标校验不符，未开启采集。第二轮用正式 CLI 的 `--record --pick-target --window <HWND> --duration 60 --res 320x240 --fps 15 --audio none --output <样片>`。脚本移动并缩放窗口，输出维持 320×240，按比例加黑边。最小化期间固定在 20 帧、1.334 秒；恢复并继续后到 28 帧，关闭目标时退出 0。FFmpeg 完整解码 28 帧，红色 13 帧、绿色 15 帧。命令入口为 `tests/integration/test_window_scope.py`，证据在 `work/runs/phase5/window-110737/`。
+- AC-05/07 的合成端到端选区为 `36,8,20,16`，得到 8 帧 40×32 MP4 和两张 20×16 PNG，均解码为预期绿色。录制中和空闲截图内容正确，同名 PNG 拒绝写入且 SHA-256 不变，越界区域无输出。证据在 `work/runs/phase5/scope/`。DPI 换算和光标标记随裁切、画布适配的坐标断言通过。设置测试写入并重新读取 INI，独立查看文件确认 1280×720、24 FPS、系统音源、5 秒倒计时及输出目录。
+- `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure` 共 10 项，9 项通过，基础目标 23 个用例通过。退出 8 的唯一失败为原程序式 WGC 窗口项，本机继续返回 `0x80070005`。原始输出见 `work/runs/phase5/ctest.log`。选择器路径使用 Windows 授权，窗口改尺寸时重建 WGC 帧池。 [Microsoft WGC 尺寸变化处理](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
+- 独立审查发现选择器元数据可能把同名同尺寸的窗口或同尺寸显示器误判为同一目标。用两个纯色窗口复现，修复前进入授权等待，测试 4 秒超时。修复后明确拒绝，未生成截图，复测脚本退出 0。证据见 `duplicate-red.log`、`duplicate-green.log`，再次构建见 `build-final-review.log`。显示器同尺寸的拒绝分支未在双屏实测。
+- 本轮使用真实窗口实录和合成选区，未在真实高 DPI 桌面逐像素复核框选和光标，也未手工复测 GUI 重启。Phase 5 技术交验待用户确认。

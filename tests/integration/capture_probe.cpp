@@ -109,8 +109,10 @@ bool isSyntheticFrame(const QImage& frame, const QSize& size, bool corners) {
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    const bool fixtureOnly = args.size() == 2 && args[1] == "--fixture-display";
-    const bool fullscreen = fixtureOnly || (args.size() == 3 && args[1] == "--picker-display");
+    const bool fixtureDisplay = args.size() == 2 && args[1] == "--fixture-display";
+    const bool fixtureWindow = args.size() == 2 && args[1] == "--fixture-window";
+    const bool fixtureOnly = fixtureDisplay || fixtureWindow;
+    const bool fullscreen = fixtureDisplay || (args.size() == 3 && args[1] == "--picker-display");
     const bool picker = fullscreen || (args.size() == 3 && args[1] == "--picker");
     if (args.size() != 2 && !picker) return 2;
     if (picker || fixtureOnly) {
@@ -126,15 +128,20 @@ int main(int argc, char** argv) {
     const RECT* display = fullscreen ? &monitor.rcMonitor : nullptr;
     QSize sourceSize = display ? QSize(display->right - display->left, display->bottom - display->top)
                                      : QSize(320, 240);
-    const HWND window = showCaptureWindow(picker);
+    const HWND window = showCaptureWindow(picker || fixtureWindow);
     if (!window) {
         QTextStream(stderr) << "Cannot create the synthetic capture window" << Qt::endl;
         return 2;
     }
     if (fixtureOnly) {
-        SetWindowTextW(window, L"T009 CLI fullscreen synthetic fixture");
-        if (!coverDisplay(window, *display, HWND_TOP)) return 2;
-        QTextStream(stdout) << "fixture_ready" << Qt::endl;
+        if (fixtureDisplay) {
+            SetWindowTextW(window, L"T009 CLI fullscreen synthetic fixture");
+            if (!coverDisplay(window, *display, HWND_TOP)) return 2;
+            QTextStream(stdout) << "fixture_ready" << Qt::endl;
+        } else {
+            SetWindowTextW(window, L"wpsrecorder Phase 5 synthetic window");
+            QTextStream(stdout) << reinterpret_cast<quintptr>(window) << Qt::endl;
+        }
         QElapsedTimer deadline;
         deadline.start();
         while (IsWindow(window) && deadline.elapsed() < 150000) {

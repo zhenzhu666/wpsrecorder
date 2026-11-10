@@ -56,12 +56,12 @@ add_executable(dependency_probe probes/dependencies.cpp)
 target_link_libraries(dependency_probe PRIVATE phase1_dependencies)
 phase1_runtime(dependency_probe)
 
-add_library(wpsrecorder_foundation STATIC recording/options.cpp recording/session.cpp support/output_file.cpp)
+add_library(wpsrecorder_foundation STATIC recording/options.cpp recording/session.cpp support/output_file.cpp support/settings.cpp)
 target_link_libraries(wpsrecorder_foundation PUBLIC Qt5::Core)
 target_include_directories(wpsrecorder_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(wpsrecorder_foundation PUBLIC /utf-8)
 
-add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp recording/audio_capture.cpp recording/audio_mixer.cpp)
+add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp recording/audio_capture.cpp recording/audio_mixer.cpp recording/compositor.cpp recording/screenshot.cpp)
 target_link_libraries(wpsrecorder_recording PUBLIC wpsrecorder_foundation phase1_dependencies)
 
 cmake_host_system_information(RESULT windows_sdk QUERY WINDOWS_REGISTRY
@@ -84,7 +84,7 @@ endfunction()
 add_recorder_cli(wpsrecorder_cli)
 
 function(add_recorder_gui target)
-    add_executable(${target} ${ARGN} gui/main_window.cpp cli/control_channel.cpp)
+    add_executable(${target} ${ARGN} gui/main_window.cpp gui/region_selector.cpp cli/control_channel.cpp)
     target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(${target} PRIVATE wpsrecorder_recording advapi32 psapi)
     phase1_runtime(${target})

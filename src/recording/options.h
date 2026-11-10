@@ -19,5 +19,6 @@ struct RecordingOptions {
     QString container = "mp4";
     int countdownSeconds = 0;
 };
+QString validateCaptureTarget(const RecordingOptions& options);
 QString validateOptions(const RecordingOptions& options);
 }

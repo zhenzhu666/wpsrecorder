@@ -27,8 +27,8 @@ add_test(NAME phase1.dependency_lock_selection
         --qt-prefix "${VCPKG_INSTALLED_ROOT}")
 set_tests_properties(phase1.dependency_lock_selection PROPERTIES TIMEOUT 90)
 
-add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp unit/timeline_test.cpp)
-target_link_libraries(foundation_tests PRIVATE wpsrecorder_foundation GTest::gtest_main)
+add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp unit/timeline_test.cpp unit/coordinates_test.cpp unit/settings_test.cpp)
+target_link_libraries(foundation_tests PRIVATE wpsrecorder_recording GTest::gtest_main)
 set_target_properties(foundation_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 phase1_runtime(foundation_tests)
 file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/../work/runs/phase2")
@@ -76,3 +76,9 @@ add_test(NAME phase4.gui_session
         "$<TARGET_FILE:gui_test_driver>" "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
         "${CMAKE_SOURCE_DIR}/../work/runs/phase4/gui")
 set_tests_properties(phase4.gui_session PROPERTIES TIMEOUT 50)
+
+add_test(NAME phase5.capture_scope
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_scope.py"
+        "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase5/scope")
+set_tests_properties(phase5.capture_scope PROPERTIES TIMEOUT 65)

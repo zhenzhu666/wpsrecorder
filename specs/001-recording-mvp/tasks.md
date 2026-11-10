@@ -71,15 +71,17 @@ T009 按用户确认的本机正式 CLI 选择器路径完成技术验收。实�
 - [x] T012 [US2] 在 src/recording/session.cpp 完成0/3/5秒倒计时、有效时长和暂停切除；以AC-06验证10秒有效内容不含3秒暂停，不用墙钟累计。
 - [x] T013 [US2] 先在 tests/acceptance/gui.md 写AC-04及关闭/异常退出后CLI接管步骤；在 src/gui/main_window.cpp 连接共享会话、状态计时、停止定位及关闭决策，不生成第二场录制。
 
-Phase 4 已完成合成音视频及 GUI/CLI 代表验证。R4 已补测 10 分钟合成混音，真实麦克风和系统回环短测通过，真实双路混音和实际录屏的长时间同步待实测。用户阶段验收待确认。
+Phase 4 已完成合成音视频及 GUI/CLI 代表验证。R4 已补测 10 分钟合成混音，真实麦克风和系统回环短测通过，真实双路混音和实际录屏的长时间同步待实测。用户已确认 Phase 4 验收通过。
 
 ## Phase 5: User Story 3 - 范围、截图、设置 (P1)
 
 独立检查：AC-05、AC-07。
 
-- [ ] T014 [US3] 在 tests/acceptance/capture.md 写移动/缩放/DPI/选区/最小化/关闭预期，先记录失败；在 tests/unit/coordinates_test.cpp 写坐标变换断言。
-- [ ] T015 [US3] 在 src/recording/video_capture.cpp、src/gui/region_selector.cpp 实现窗口/区域及明示异常策略，在 src/recording/compositor.cpp 校正光标位置，通过T014。
-- [ ] T016 [US3] 在 tests/acceptance/settings.md 先写截图/重启/同名保护检查；在 src/support/settings.cpp、src/recording/screenshot.cpp 实现显式INI与截图，通过AC-07。
+- [x] T014 [US3] 在 tests/acceptance/capture.md 写移动/缩放/DPI/选区/最小化/关闭预期，先记录失败；在 tests/unit/coordinates_test.cpp 写坐标变换断言。
+- [x] T015 [US3] 在 src/recording/video_capture.cpp、src/gui/region_selector.cpp 实现窗口/区域及明示异常策略，在 src/recording/compositor.cpp 校正光标位置，通过T014。
+- [x] T016 [US3] 在 tests/acceptance/settings.md 先写截图/重启/同名保护检查；在 src/support/settings.cpp、src/recording/screenshot.cpp 实现显式INI与截图，通过AC-07。
+
+Phase 5 完成 T014–T016 代表性技术验证。真实窗口选择器录制通过，合成测试覆盖选区、截图和设置。程序式 WGC 权限限制仍在，用户验收待确认。
 
 ## Phase 6: User Story 4 - 播放、剪辑、五格式 (P1)
 

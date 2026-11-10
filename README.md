@@ -2,7 +2,7 @@
 
 金山企业课个人大作业：Windows 桌面录屏、声音录制、预览剪辑、字幕及离线旁白。
 
-**Phase 4 已接入 MP4 音频、录制时间线和共用后台的 GUI。合成验证通过，待用户验收。**
+**Phase 4 已验收。Phase 5 增加窗口和区域录制、截图与设置，待用户验收。**
 基础 MVP 为完整 B1-B6；全部六项进阶都在交付范围。输出支持 MP4、MOV、AVI、FLV，
 WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿的本地语音合成，模型随交付准备。
 
@@ -19,7 +19,7 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 | 要做什么测试、现在是否运行 | [验收与需求映射](docs/acceptance.md) |
 | 后续实施任务 | [任务清单](specs/001-recording-mvp/tasks.md) |
 | 环境、初始化命令与检查结果 | [初始化验证报告](docs/bootstrap-verification.md) |
-| 当前 Phase 4 构建与复核命令 | [阶段构建入口](docs/build-phase4.md) |
+| 当前 Phase 5 构建与复核命令 | [阶段构建入口](docs/build-phase5.md) |
 | Phase 1历史构建与复核 | [已验收阶段入口](docs/build-phase1.md) |
 | 本地依赖版本、来源与哈希 | [依赖锁](docs/dependencies.lock.json) |
 | 续作、未来运行检查、恢复入口 | [复用与运行入口](specs/001-recording-mvp/quickstart.md) |
@@ -27,7 +27,7 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 
 ## 开始与交付
 
-当前可复跑依赖探针、基础测试、静音 MP4 编码封装与 CLI 控制。阶段进度和采集限制见项目状态。
+当前可复跑有声 MP4、GUI 与 CLI 共用录制、窗口与区域录制、截图和设置。阶段进度和采集限制见项目状态。
 MVP 验证后才交接 OpenSpec；当前未初始化 OpenSpec，也没有冻结 Spec Kit。
 
 本目录是独立 Git 仓库，不嵌入现有学校仓库。源码交付结构为 ClassExamProject/wpsrecorder，

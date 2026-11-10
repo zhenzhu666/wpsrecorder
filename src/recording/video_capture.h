@@ -1,4 +1,5 @@
 #pragma once
+#include "options.h"
 #include <QtGui/QImage>
 #include <memory>
 
@@ -9,8 +10,9 @@ class VideoCapture {
 public:
     explicit VideoCapture(bool interactive = false);
     ~VideoCapture();
-    QString openDisplay();
-    QString openDisplayWithPicker();
+    QString openTarget(const RecordingOptions& options, bool picker);
+    bool targetMinimized() const;
+    bool targetClosed() const;
     QString openTestWindow(quintptr hwnd);
     QString openAuthorizedItem(const winrt::Windows::Graphics::Capture::GraphicsCaptureItem& item);
     // A null image with no error means WGC has not delivered a new frame.

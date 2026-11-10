@@ -1,6 +1,10 @@
 #include "cli/control_channel.h"
+#include "gui/region_selector.h"
+#include "support/settings.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtCore/QProcess>
+#include <QtCore/QUuid>
 #include <QtCore/QTextStream>
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
@@ -16,6 +20,7 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QSpinBox>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 #include <functional>
@@ -43,6 +48,26 @@ public:
         auto* browse = new QPushButton(tr("Browse..."), this);
         path->addWidget(browse);
         form->addRow(tr("MP4 output"), path);
+        auto* directory = new QHBoxLayout;
+        directory->addWidget(&directory_);
+        auto* chooseDirectory = new QPushButton(tr("Browse..."), this);
+        directory->addWidget(chooseDirectory);
+        form->addRow(tr("Default output folder"), directory);
+        auto* resolution = new QHBoxLayout;
+        width_.setRange(2, 7680);
+        width_.setSingleStep(2);
+        height_.setRange(2, 4320);
+        height_.setSingleStep(2);
+        resolution->addWidget(&width_);
+        resolution->addWidget(new QLabel("×", this));
+        resolution->addWidget(&height_);
+        form->addRow(tr("Resolution"), resolution);
+        fps_.setRange(1, 120);
+        form->addRow(tr("FPS"), &fps_);
+        target_.addItem(tr("Primary display"), "display");
+        target_.addItem(tr("Window"), "window");
+        target_.addItem(tr("Region on primary display"), "region");
+        form->addRow(tr("Capture range"), &target_);
         audio_.addItem(tr("No audio"), "none");
         audio_.addItem(tr("Microphone"), "mic");
         audio_.addItem(tr("System audio"), "system");
@@ -52,11 +77,46 @@ public:
         form->addRow(tr("Countdown (s)"), &countdown_);
         layout->addLayout(form);
         layout->addWidget(&state_);
+        layout->addWidget(&message_);
         auto* buttons = new QHBoxLayout;
         for (auto* button : {&start_, &pause_, &stop_, &locate_}) buttons->addWidget(button);
         layout->addLayout(buttons);
+        auto* extra = new QHBoxLayout;
+        extra->addWidget(&screenshot_);
+        auto* save = new QPushButton(tr("Save settings"), this);
+        extra->addWidget(save);
+        layout->addLayout(extra);
+        const auto settings = synthetic ? RecorderSettings{} : loadSettings(settingsPath());
+        directory_.setText(settings.outputDirectory);
+        width_.setValue(settings.resolution.width());
+        height_.setValue(settings.resolution.height());
+        fps_.setValue(settings.fps);
+        audio_.setCurrentIndex(audio_.findData(settings.audio));
+        countdown_.setCurrentText(QString::number(settings.countdown));
         output_.setText(initialOutput);
         if (!smoke_.isEmpty()) audio_.setCurrentIndex(3);
+        connect(chooseDirectory, &QPushButton::clicked, this, [this] {
+            const auto path = QFileDialog::getExistingDirectory(this, tr("Default output folder"), directory_.text());
+            if (!path.isEmpty()) directory_.setText(path);
+        });
+        connect(save, &QPushButton::clicked, this, [this] {
+            if (width_.value() % 2 || height_.value() % 2) {
+                message_.setText(tr("Resolution must have even dimensions"));
+                return;
+            }
+            const auto directory = directory_.text().trimmed();
+            if (!directory.isEmpty() && !QFileInfo(directory).isDir()) {
+                message_.setText(tr("Choose an existing output folder"));
+                return;
+            }
+            const RecorderSettings settings{
+                directory.isEmpty() ? QString() : QDir(directory).absolutePath(),
+                QSize(width_.value(), height_.value()), fps_.value(),
+                audio_.currentData().toString(), countdown_.currentText().toInt()};
+            const auto error = saveSettings(settingsPath(), settings);
+            message_.setText(error.isEmpty() ? tr("Settings saved") : error);
+        });
+        connect(&screenshot_, &QPushButton::clicked, this, [this] { screenshot(); });
         connect(browse, &QPushButton::clicked, this, [this] {
             const QString path = QFileDialog::getSaveFileName(this, tr("MP4 output"), output_.text(), tr("MP4 (*.mp4)"));
             if (!path.isEmpty()) output_.setText(path);
@@ -134,7 +194,8 @@ private:
 
     void showView() {
         start_.setEnabled(!recording());
-        pause_.setEnabled(recording());
+        pause_.setEnabled(recording() && !view_["targetMinimized"].toBool());
+        target_.setEnabled(!recording());
         pause_.setText(view_["paused"].toBool() ? tr("Resume") : tr("Pause"));
         stop_.setEnabled(recording());
         locate_.setEnabled(!recording() && QFileInfo::exists(lastOutput_));
@@ -142,11 +203,13 @@ private:
             ? tr("%1  %2 s").arg(view_["paused"].toBool() ? tr("Paused") : tr("Recording"))
                 .arg(view_["duration_sec"].toDouble(), 0, 'f', 1)
             : tr("Idle"));
+        if (view_["targetMinimized"].toBool())
+            state_.setText(tr("Capture window minimized. Restore it, then click Resume."));
     }
 
     void showErrorOrRefresh(const QJsonObject& reply) {
         if (reply.contains("error")) {
-            state_.setText(reply["error"].toString());
+            message_.setText(reply["error"].toString());
             if (!smoke_.isEmpty()) {
                 QTextStream(stderr) << reply["error"].toString() << Qt::endl;
                 QCoreApplication::exit(1);
@@ -157,6 +220,7 @@ private:
     }
 
     void refresh() {
+        if (QApplication::activeModalWidget()) return;
         submit([] { return requestWorker("view"); }, [this](const QJsonObject& reply) {
             if (reply.contains("error")) {
                 showErrorOrRefresh(reply);
@@ -174,16 +238,72 @@ private:
         });
     }
 
+    bool appendTarget(QStringList& args) {
+        if (synthetic) return true;
+        const auto target = target_.currentData().toString();
+        if (target == "window") {
+            const auto id = selectCaptureWindow(this);
+            if (!id) return false;
+            args << "--window" << QString::number(id);
+        } else if (target == "region") {
+            const auto region = selectPrimaryRegion(this);
+            if (region.isEmpty()) return false;
+            args << "--region" << QString("%1,%2,%3,%4")
+                .arg(region.x()).arg(region.y()).arg(region.width()).arg(region.height());
+        }
+        args << "--pick-target";
+        return true;
+    }
+
+    void screenshot() {
+        if (busy_) return;
+        const auto path = QFileDialog::getSaveFileName(this, tr("Save screenshot"),
+            QDir(directory_.text()).filePath("screenshot.png"), tr("PNG image (*.png)"), nullptr,
+            QFileDialog::DontConfirmOverwrite);
+        if (path.isEmpty()) return;
+        const auto output = QDir::current().absoluteFilePath(path);
+        const Completion complete = [this](const QJsonObject& reply) {
+            message_.setText(reply.contains("error") ? reply["error"].toString() : tr("Screenshot saved"));
+        };
+        if (recording()) {
+            const auto command = "shot " + output.toUtf8().toBase64();
+            submit([command] { return requestWorker(command); }, complete);
+        } else {
+            QStringList args{"--snapshot", "--output", output};
+            if (!appendTarget(args)) return;
+            const auto recorder = recorder_;
+            submit([args, recorder] {
+                QProcess process;
+                process.start(recorder, args);
+                if (!process.waitForStarted()) return QJsonObject{{"error", process.errorString()}};
+                if (!process.waitForFinished(100000)) {
+                    process.kill();
+                    process.waitForFinished();
+                    return QJsonObject{{"error", "Screenshot timed out"}};
+                }
+                if (process.exitStatus() == QProcess::CrashExit || process.exitCode())
+                    return QJsonObject{{"error", QString::fromUtf8(process.readAllStandardError()).trimmed()}};
+                return QJsonObject{{"ok", true}};
+            }, complete);
+        }
+    }
+
     void start() {
         if (busy_ || recording()) return;
-        if (output_.text().trimmed().isEmpty()) {
-            state_.setText(tr("Choose an MP4 output path"));
+        QString path = output_.text().trimmed();
+        if (path.isEmpty() && !directory_.text().trimmed().isEmpty())
+            path = QDir(directory_.text()).filePath("recording-" + QUuid::createUuid().toString(QUuid::Id128) + ".mp4");
+        if (path.isEmpty()) {
+            message_.setText(tr("Choose an MP4 output path or set the default folder"));
             return;
         }
-        QStringList args{"--start", "--output", QDir::current().absoluteFilePath(output_.text()),
+        QStringList args{"--start", "--output", QDir::current().absoluteFilePath(path),
                          "--audio", audio_.currentData().toString(), "--countdown", countdown_.currentText()};
         if (synthetic) args << "--res" << "320x240" << "--fps" << "15";
-        else args << "--pick-display";
+        else args << "--res" << QString("%1x%2").arg(width_.value()).arg(height_.value())
+                  << "--fps" << QString::number(fps_.value());
+        if (!appendTarget(args)) return;
+        message_.clear();
         state_.setText(tr("Starting recording..."));
         const auto recorder = recorder_;
         submit([args, recorder] { return launchWorker(args, recorder); },
@@ -212,9 +332,14 @@ private:
     }
 
     QLineEdit output_;
+    QLineEdit directory_;
+    QSpinBox width_, height_, fps_;
+    QComboBox target_;
     QComboBox audio_;
     QComboBox countdown_;
     QLabel state_;
+    QLabel message_;
+    QPushButton screenshot_{tr("Screenshot")};
     QPushButton start_{tr("Start")};
     QPushButton pause_{tr("Pause")};
     QPushButton stop_{tr("Stop")};
@@ -231,6 +356,7 @@ private:
 }
 
 int main(int argc, char** argv) {
+    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QApplication app(argc, argv);
     app.setApplicationName(synthetic ? "wpsrecorder-phase3-test" : "wpsrecorder");
     const auto args = app.arguments();

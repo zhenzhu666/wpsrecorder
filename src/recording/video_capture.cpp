@@ -37,6 +37,45 @@ LRESULT CALLBACK pickerHostProcedure(HWND window, UINT message, WPARAM wparam, L
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
+struct WindowIdentity {
+    QString title;
+    QSize size;
+};
+
+WindowIdentity windowIdentity(HWND window) {
+    wchar_t title[1024]{};
+    RECT bounds{};
+    if (!GetWindowTextW(window, title, 1024) ||
+        FAILED(DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, &bounds, sizeof(bounds))))
+        return {};
+    return {QString::fromWCharArray(title), QSize(bounds.right - bounds.left, bounds.bottom - bounds.top)};
+}
+
+int matchingWindows(const WindowIdentity& identity) {
+    struct Match { const WindowIdentity& identity; int count = 0; } match{identity};
+    EnumWindows([](HWND window, LPARAM data) -> BOOL {
+        auto& match = *reinterpret_cast<Match*>(data);
+        if (IsWindowVisible(window) && !IsIconic(window)) {
+            const auto candidate = windowIdentity(window);
+            if (candidate.title == match.identity.title && candidate.size == match.identity.size)
+                ++match.count;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&match));
+    return match.count;
+}
+
+int matchingDisplays(const QSize& size) {
+    struct Match { const QSize& size; int count = 0; } match{size};
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT bounds, LPARAM data) -> BOOL {
+        auto& match = *reinterpret_cast<Match*>(data);
+        if (QSize(bounds->right - bounds->left, bounds->bottom - bounds->top) == match.size)
+            ++match.count;
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&match));
+    return match.count;
+}
+
 struct PickerHost {
     HWND window = nullptr;
     ~PickerHost() { close(); }
@@ -63,6 +102,8 @@ struct VideoCapture::Impl {
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
     com_ptr<ID3D11Texture2D> staging;
+    IDirect3DDevice frameDevice{nullptr};
+    HWND targetWindow = nullptr;
     GraphicsCaptureItem item{nullptr};
     Direct3D11CaptureFramePool pool{nullptr};
     GraphicsCaptureSession session{nullptr};
@@ -79,12 +120,13 @@ struct VideoCapture::Impl {
     }
 
     QString open(HMONITOR monitor, HWND window) {
+        targetWindow = window;
         const char* operation = "Initialize Windows Graphics Capture";
         try {
             if (apartment != RPC_E_CHANGED_MODE) check_hresult(apartment);
             if (!GraphicsCaptureSession::IsSupported()) return "Windows Graphics Capture is unavailable";
             auto factory = get_activation_factory<GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
-            operation = window ? "Create capture item for test window" : "Create capture item for monitor";
+            operation = window ? "Create capture item for window" : "Create capture item for monitor";
             if (window)
                 check_hresult(factory->CreateForWindow(window, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
             else
@@ -95,7 +137,8 @@ struct VideoCapture::Impl {
         }
     }
 
-    QString openDisplayWithPicker() {
+    QString openWithPicker(HWND window) {
+        targetWindow = window;
         using winrt::Windows::Foundation::AsyncStatus;
         try {
             check_hresult(apartment);
@@ -104,6 +147,14 @@ struct VideoCapture::Impl {
             MONITORINFO monitor{sizeof(MONITORINFO)};
             if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor))
                 return "Cannot identify the primary display";
+
+            const QSize displaySize(monitor.rcMonitor.right - monitor.rcMonitor.left,
+                                    monitor.rcMonitor.bottom - monitor.rcMonitor.top);
+            const auto identity = windowIdentity(window);
+            if (window && matchingWindows(identity) > 1)
+                return "Multiple windows have the same title and size. Resize or rename the requested window.";
+            if (!window && matchingDisplays(displaySize) != 1)
+                return "The primary display cannot be distinguished from a display of the same size.";
 
             const HINSTANCE module = GetModuleHandleW(nullptr);
             WNDCLASSW type{};
@@ -117,7 +168,8 @@ struct VideoCapture::Impl {
             PickerHost owner{CreateWindowExW(0, type.lpszClassName, L"wpsrecorder display consent",
                 WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 390, 110,
                 nullptr, nullptr, module, nullptr)};
-            if (!owner.window || !CreateWindowExW(0, L"BUTTON", L"Choose the primary display",
+            if (!owner.window || !CreateWindowExW(0, L"BUTTON",
+                window ? L"Choose the requested window" : L"Choose the primary display",
                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 16, 12, 330, 36, owner.window,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)), module, nullptr))
                 return "Cannot create the capture consent window";
@@ -139,14 +191,27 @@ struct VideoCapture::Impl {
             item = selection.GetResults();
             if (!item) return "No display selected";
             const auto selected = item.Size();
-            if (selected.Width != monitor.rcMonitor.right - monitor.rcMonitor.left ||
-                selected.Height != monitor.rcMonitor.bottom - monitor.rcMonitor.top)
+            const WindowIdentity picked{QString::fromWCharArray(item.DisplayName().c_str()),
+                                        QSize(selected.Width, selected.Height)};
+            if (window) {
+                const auto current = windowIdentity(window);
+                const bool matchingTitle = picked.title == current.title;
+                if (current.title.isEmpty() || !matchingTitle || picked.size != current.size)
+                    return QString("Choose the requested window in the Windows picker "
+                                   "(title matches: %1; selected %2x%3, expected %4x%5)")
+                        .arg(matchingTitle ? "yes" : "no").arg(selected.Width).arg(selected.Height)
+                        .arg(current.size.width()).arg(current.size.height());
+                if (matchingWindows(current) != 1)
+                    return "Cannot identify the requested window uniquely";
+            } else if (picked.size != displaySize || matchingDisplays(displaySize) != 1 ||
+                       matchingWindows(picked) != 0) {
                 return "Choose the entire primary display in the Windows picker";
+            }
             owner.close();
             DwmFlush();
             return startCapture(true);
         } catch (const hresult_error& error) {
-            return captureError("Select primary display", error);
+            return captureError("Select capture target", error);
         }
     }
 
@@ -160,7 +225,8 @@ struct VideoCapture::Impl {
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, device.put(), nullptr, context.put()));
             com_ptr<IInspectable> inspectable;
             check_hresult(CreateDirect3D11DeviceFromDXGIDevice(device.as<IDXGIDevice>().get(), inspectable.put()));
-            pool = Direct3D11CaptureFramePool::CreateFreeThreaded(inspectable.as<IDirect3DDevice>(),
+            frameDevice = inspectable.as<IDirect3DDevice>();
+            pool = Direct3D11CaptureFramePool::CreateFreeThreaded(frameDevice,
                 DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, size);
             session = pool.CreateCaptureSession(item);
             operation = "Start Windows Graphics Capture session";
@@ -179,8 +245,15 @@ struct VideoCapture::Impl {
             if (!frame) return {};
             if (auto newer = pool.TryGetNextFrame()) frame = std::move(newer);
             const auto content = frame.ContentSize();
-            if (content.Width != size.Width || content.Height != size.Height)
-                return "Capture target size changed during recording";
+            if (content.Width != size.Width || content.Height != size.Height) {
+                if (!targetWindow) return "Display size changed during recording";
+                if (content.Width <= 0 || content.Height <= 0) return {};
+                frame.Close();
+                pool.Recreate(frameDevice, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, content);
+                size = content;
+                staging = nullptr;
+                return {};
+            }
             auto access = frame.Surface().as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>();
             com_ptr<ID3D11Texture2D> texture;
             check_hresult(access->GetInterface(__uuidof(ID3D11Texture2D), texture.put_void()));
@@ -214,17 +287,28 @@ struct VideoCapture::Impl {
 VideoCapture::VideoCapture(bool interactive) : impl_(std::make_unique<Impl>(interactive)) {}
 VideoCapture::~VideoCapture() = default;
 
-QString VideoCapture::openDisplay() {
-    return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), nullptr);
+QString VideoCapture::openTarget(const RecordingOptions& options, bool picker) {
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    const HWND window = reinterpret_cast<HWND>(options.windowId);
+    if (options.target == "window" && (!IsWindow(window) || IsIconic(window)))
+        return "Restore the selected window before capture";
+    if (picker) return impl_->openWithPicker(window);
+    return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), window);
 }
 
-QString VideoCapture::openDisplayWithPicker() {
-    return impl_->openDisplayWithPicker();
+bool VideoCapture::targetMinimized() const {
+    return impl_->targetWindow && IsIconic(impl_->targetWindow);
+}
+
+bool VideoCapture::targetClosed() const {
+    return *impl_->closed || (impl_->targetWindow && !IsWindow(impl_->targetWindow));
 }
 
 QString VideoCapture::openTestWindow(quintptr hwnd) {
-    if (!hwnd || !IsWindow(reinterpret_cast<HWND>(hwnd))) return "Invalid test window";
-    return impl_->open(nullptr, reinterpret_cast<HWND>(hwnd));
+    RecordingOptions options;
+    options.target = "window";
+    options.windowId = hwnd;
+    return openTarget(options, false);
 }
 
 QString VideoCapture::openAuthorizedItem(const GraphicsCaptureItem& item) {

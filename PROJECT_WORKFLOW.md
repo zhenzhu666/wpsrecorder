@@ -3,9 +3,10 @@
 - 日期：2026-11-10，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- **当前阶段** Phase 4 T010–T013 技术验证完成，待用户验收。采用合成音视频和离屏 GUI 代表用例。
+- **当前阶段** Phase 5 T014–T016 已实现并完成代表性验证，待用户验收。
+- Phase 5 复跑与证据见 [运行与验证](docs/build-phase5.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-5-范围截图与设置)。原始证据在 work/runs/phase5/。
 - Phase 4 复跑与证据见 [运行与验证](docs/build-phase4.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-4-音频时间线与共用会话)。原始证据在 work/runs/phase4/。
-- **用户验收** Phase 1、Phase 2 及 T005–T009 已明确通过。Phase 3 整体验收另行确认。
+- **用户验收** Phase 1、Phase 2、T005–T009 和 Phase 4 已明确通过。Phase 3 整体验收另行确认。
 - 推进方式：一次一个 Phase。每阶段结束回查范围与已有能力，回归后交用户复核。
 - Phase 3 基线与结果：分支 phase-3-recording，基线 fe1bfc4，开工前 CTest 4/4 通过。最终全量 CTest 6/7，唯一失败为 WGC `0x80070005`。合成 CLI 复跑 10/10 通过。两个 10 秒 MP4 分别完整解码 150 和 300 帧。
 - Phase 3 复跑与证据：[构建入口](docs/build-phase3.md)、[验证报告](docs/bootstrap-verification.md#phase-3-最薄录制闭环)。原始日志和合成产物在 work/runs/phase3/。
@@ -26,7 +27,7 @@
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
 - OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
-- Git：当前在 phase-4-audio-timeline，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
+- Git：当前在 phase-5-capture-settings，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 提交 Phase 4 代表性证据供用户验收。10 分钟合成音画同步已复核，真实麦克风和系统回环短测通过。真实双路混音和实际录屏的长时间同步待实测。程序式 WGC 在普通登录会话仍返回 0x80070005。停在 Phase 4。
+- **下一步** 等待 Phase 5 用户验收。真实窗口选择器路径、合成区域与截图、INI 读写已验证。程序式 WGC 仍返回 0x80070005，真实高 DPI 桌面与 GUI 重启待手工复核。停在 Phase 5。
