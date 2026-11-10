@@ -110,7 +110,9 @@ bool isSyntheticFrame(const QImage& frame, const QSize& size, bool corners) {
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    const bool fixtureDisplay = args.size() == 2 && args[1] == "--fixture-display";
+    const bool checkCoverage = args.size() == 2 && args[1] == "--fixture-display-check";
+    const bool fixtureRegion = checkCoverage || (args.size() == 2 && args[1] == "--fixture-region");
+    const bool fixtureDisplay = fixtureRegion || (args.size() == 2 && args[1] == "--fixture-display");
     const bool fixtureWindow = args.size() == 2 && args[1] == "--fixture-window";
     const bool fixtureSoak = args.size() == 3 && args[1] == "--fixture-soak";
     const bool fixtureOnly = fixtureDisplay || fixtureWindow || fixtureSoak;
@@ -139,8 +141,29 @@ int main(int argc, char** argv) {
     if (fixtureOnly) {
         if (fixtureDisplay) {
             SetWindowTextW(window, L"T009 CLI fullscreen synthetic fixture");
-            if (!coverDisplay(window, *display, HWND_TOP)) return 2;
-            QTextStream(stdout) << "fixture_ready" << Qt::endl;
+            if (!coverDisplay(window, *display, fixtureRegion ? HWND_TOPMOST : HWND_TOP)) return 2;
+            if (checkCoverage) {
+                const POINT point{display->left + 100, display->top + 100};
+                const auto module = GetModuleHandleW(nullptr);
+                const HWND behind = CreateWindowExW(0, L"WpsRecorderSyntheticCapture", L"Other synthetic window",
+                    WS_POPUP | WS_VISIBLE, point.x - 20, point.y - 20, 80, 80,
+                    nullptr, nullptr, module, nullptr);
+                const HWND consent = CreateWindowExW(WS_EX_TOPMOST, L"WpsRecorderSyntheticCapture", L"Synthetic consent window",
+                    WS_POPUP | WS_VISIBLE, point.x - 20, point.y - 20, 80, 80,
+                    nullptr, nullptr, module, nullptr);
+                const bool consentVisible = consent && WindowFromPoint(point) == consent;
+                if (consent) DestroyWindow(consent);
+                const bool covered = WindowFromPoint(point) == window;
+                if (behind) DestroyWindow(behind);
+                if (!behind || !consentVisible || !covered) {
+                    QTextStream(stderr) << "Coverage check failed: consent_visible=" << consentVisible
+                                        << " fixture_exposed=" << covered << Qt::endl;
+                    return 1;
+                }
+                return 0;
+            }
+            if (fixtureRegion) QTextStream(stdout) << reinterpret_cast<quintptr>(window) << Qt::endl;
+            else QTextStream(stdout) << "fixture_ready" << Qt::endl;
         } else if (fixtureSoak) {
             MONITORINFO primary{sizeof(MONITORINFO)};
             if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &primary)) return 2;

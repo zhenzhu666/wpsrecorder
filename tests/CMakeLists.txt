@@ -122,3 +122,7 @@ add_test(NAME phase8.gui_settings
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_settings_restart.py"
         "$<TARGET_FILE:gui_test_driver>" "${CMAKE_SOURCE_DIR}/../work/runs/phase8/settings")
 set_tests_properties(phase8.gui_settings PROPERTIES TIMEOUT 25)
+
+add_test(NAME phase8.sync_calibration
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_sync_calibration.py")
+set_tests_properties(phase8.sync_calibration PROPERTIES TIMEOUT 10)

@@ -1,12 +1,88 @@
 #include <windows.h>
+#include <audioclient.h>
 #include <dwmapi.h>
+#include <ks.h>
+#include <ksmedia.h>
+#include <mmdeviceapi.h>
 #include <initializer_list>
 #include <mmsystem.h>
+#include <cmath>
+#include <iostream>
+#include <memory>
 #include <string>
+#include <winrt/base.h>
 
 namespace {
 std::wstring cueFile;
 ULONGLONG cueUntil = 0;
+
+UINT64 qpc100ns() {
+    LARGE_INTEGER counter{}, frequency{};
+    QueryPerformanceCounter(&counter);
+    QueryPerformanceFrequency(&frequency);
+    return UINT64(double(counter.QuadPart) * 10000000 / frequency.QuadPart);
+}
+
+void measureCue(HWND window) {
+    winrt::com_ptr<IMMDeviceEnumerator> enumerator;
+    winrt::check_hresult(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
+                                          IID_PPV_ARGS(enumerator.put())));
+    winrt::com_ptr<IMMDevice> endpoint;
+    winrt::check_hresult(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, endpoint.put()));
+    winrt::com_ptr<IAudioClient> client;
+    winrt::check_hresult(endpoint->Activate(__uuidof(IAudioClient), CLSCTX_INPROC_SERVER, nullptr, client.put_void()));
+    WAVEFORMATEX* raw = nullptr;
+    winrt::check_hresult(client->GetMixFormat(&raw));
+    const std::unique_ptr<WAVEFORMATEX, decltype(&CoTaskMemFree)> format(raw, CoTaskMemFree);
+    const bool floatMix = raw->wFormatTag == WAVE_FORMAT_IEEE_FLOAT ||
+        (raw->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+         raw->cbSize >= sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX) &&
+         reinterpret_cast<WAVEFORMATEXTENSIBLE*>(raw)->SubFormat == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT);
+    // shortcut: the test reference supports float endpoints; extend it when a PCM-only test host is needed.
+    winrt::check_bool(floatMix && raw->wBitsPerSample == 32 && raw->nChannels && raw->nSamplesPerSec &&
+                      raw->nBlockAlign == raw->nChannels * sizeof(float));
+    winrt::check_hresult(client->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
+                                            2000000, 0, raw, nullptr));
+    winrt::com_ptr<IAudioCaptureClient> reader;
+    winrt::check_hresult(client->GetService(IID_PPV_ARGS(reader.put())));
+    winrt::check_hresult(client->Start());
+
+    const auto before = qpc100ns();
+    cueUntil = GetTickCount64() + 250;
+    InvalidateRect(window, nullptr, FALSE);
+    UpdateWindow(window);
+    winrt::check_hresult(DwmFlush());
+    const auto after = qpc100ns();
+    winrt::check_bool(PlaySoundW(cueFile.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT));
+    UINT64 onset = 0;
+    while (!onset && qpc100ns() - after < 12000000) {
+        UINT32 frames = 0;
+        winrt::check_hresult(reader->GetNextPacketSize(&frames));
+        if (!frames) {
+            Sleep(2);
+            continue;
+        }
+        BYTE* data = nullptr;
+        DWORD flags = 0;
+        UINT64 first = 0;
+        winrt::check_hresult(reader->GetBuffer(&data, &frames, &flags, nullptr, &first));
+        if (!(flags & (AUDCLNT_BUFFERFLAGS_SILENT | AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR))) {
+            const auto* samples = reinterpret_cast<const float*>(data);
+            for (UINT32 i = 0; i < frames && !onset; ++i) {
+                const auto timestamp = first + UINT64(i) * 10000000 / raw->nSamplesPerSec;
+                if (timestamp < after) continue;
+                for (WORD channel = 0; channel < raw->nChannels; ++channel) {
+                    if (std::abs(samples[i * raw->nChannels + channel]) <= 0.04f) continue;
+                    onset = timestamp;
+                    break;
+                }
+            }
+        }
+        if (frames) winrt::check_hresult(reader->ReleaseBuffer(frames));
+    }
+    winrt::check_hresult(client->Stop());
+    std::cout << "cue_reference " << before << ' ' << after << ' ' << onset << std::endl;
+}
 
 void paintSoak(HWND window, HDC dc) {
     RECT bounds{};
@@ -42,10 +118,12 @@ LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) 
         break;
     case WM_APP + 24:
         if (!cueFile.empty()) {
-            cueUntil = GetTickCount64() + 250;
-            InvalidateRect(window, nullptr, FALSE);
-            UpdateWindow(window);
-            PlaySoundW(cueFile.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+            try {
+                measureCue(window);
+            } catch (const winrt::hresult_error& error) {
+                std::cout << "cue_reference_error " << std::hex << static_cast<unsigned long>(error.code().value)
+                          << std::dec << std::endl;
+            }
             return 0;
         }
         break;

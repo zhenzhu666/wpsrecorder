@@ -11,9 +11,11 @@
 
 ## 本机补测
 
-`tests/integration/test_native_soak.py` 通过已授权的 Windows 选择器录制专用合成窗口和系统回环，持续 600 秒。它用三个闪光和 880 Hz 测试音测量同步，并保存一次活动截图。运行时须暂停其他音频。
+`tests/integration/test_native_soak.py` 通过已授权的 Windows 选择器录制专用合成窗口和系统回环，持续 600 秒。选择 **wpsrecorder Phase 8 synthetic stability window**，保持该窗口开启，暂停其他音频。脚本记录三个闪光和 880 Hz 测试音，保存活动截图，并将成片声画差减去同一 QPC 时钟下的参考声画差。闪光参考取绘制前和合成刷新后的时间范围，音频参考取独立 WASAPI 回环的起音样本。报告保留原始偏差、校准值和采样不确定性。 [WASAPI 时间戳说明](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudiocaptureclient-getbuffer) [DWM 刷新说明](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)
 
-`tests/integration/test_native_region_mix.py` 在专门清理、用户明确授权的单屏上短测。主屏只显示项目合成画面，采集矩形、鼠标指针、默认麦克风和测试音。录制前必须得到对应授权。
+`tests/integration/test_native_region_mix.py` 在专门清理、用户明确授权的单屏上短测。点击 **Choose the primary display**，从选择器左上角切换到 **共享你的屏幕** 并确认主显示器。红绿画面恢复后，用另一台设备靠近默认麦克风播放约三秒合成纯音。本机第六秒播放系统测试音。夹具在授权窗口关闭后覆盖主屏，并在录制期间抽查采集区域的合成颜色。
+
+两项脚本参数一致，依次传入 Release `capture_probe.exe`、`wpsrecorder_cli.exe`、项目 FFmpeg 根目录和一个新的本地证据目录。测试探针 `capture_probe.exe --fixture-display-check` 只显示合成窗口，用于验证模拟授权窗关闭后的覆盖顺序。命令本身不启动采集。
 
 离屏 GUI 框选和跨进程设置检查可以独立运行。
 

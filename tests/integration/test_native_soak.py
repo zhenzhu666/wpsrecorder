@@ -33,6 +33,22 @@ def write_cue(path):
                                      for i in range(9600))).tobytes())
 
 
+def calibrated_sync(visual, audio, reference):
+    before, after, onset = reference
+    assert 0 < before <= after <= onset, reference
+    bracket_ms = (after - before) / 10_000
+    assert bracket_ms <= 50 and onset - after <= 10_000_000, reference
+    source_lag_ms = (onset - (before + after) / 2) / 10_000
+    raw_ms = (audio - visual) * 1000
+    corrected_ms = raw_ms - source_lag_ms
+    # Bound the reference bracket and both media sampling steps.
+    uncertainty_ms = bracket_ms / 2 + 1000 / 30 + 10
+    return dict(visual_sec=visual, audio_sec=audio, raw_offset_ms=round(raw_ms, 2),
+                source_lag_ms=round(source_lag_ms, 2), corrected_offset_ms=round(corrected_ms, 2),
+                worst_case_abs_ms=round(abs(corrected_ms) + uncertainty_ms, 2),
+                reference_qpc_100ns=reference)
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ('fixture', 'cli', 'ffmpeg', 'evidence'):
@@ -47,6 +63,7 @@ def main():
                                stdout=subprocess.PIPE, text=True)
     recorder = None
     cues = []
+    references = []
     statuses = []
     screenshot = output.with_name('active.png')
     try:
@@ -59,7 +76,8 @@ def main():
         post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         pipe = control_pipe()
         with (args.evidence / 'cli.log').open('wb') as log, (
-                args.evidence / 'status.jsonl').open('w', encoding='utf-8') as status_log:
+                args.evidence / 'status.jsonl').open('w', encoding='utf-8') as status_log, (
+                args.evidence / 'cue-reference.jsonl').open('w', encoding='utf-8') as reference_log:
             recorder = subprocess.Popen([str(args.cli), '--record', '--pick-target', '--window', str(hwnd),
                                          '--duration', '600', '--res', '1920x1080', '--fps', '30',
                                          '--audio', 'system', '--output', str(output)], stdout=log, stderr=log)
@@ -86,6 +104,12 @@ def main():
                     if seconds >= next_cue:
                         assert post(hwnd, 0x8000 + 24, 0, 0), ctypes.WinError()
                         cues.append(seconds)
+                        label, *timestamps = fixture.stdout.readline().split()
+                        assert label == 'cue_reference', (label, timestamps)
+                        references.append(tuple(map(int, timestamps)))
+                        print(json.dumps(dict(cue_sec=seconds, qpc_100ns=references[-1])),
+                              file=reference_log, flush=True)
+                        calibrated_sync(0, 0, references[-1])
                         next_cue = next(targets, 999)
                     if seconds >= 10 and not screenshot.exists():
                         with open(pipe, 'r+b', buffering=0) as sock:
@@ -124,17 +148,16 @@ def main():
     flashes = [i / 30 for i, color in enumerate(colors) if color == 'white' and
                (i == 0 or colors[i - 1] != 'white')]
     measured = []
-    for cue_at in cues:
+    for cue_at, reference in zip(cues, references, strict=True):
         visual = min(flashes, key=lambda ts: abs(ts - cue_at))
         assert abs(visual - cue_at) < 0.5
         start = max(0, round((visual - 0.35) * 100))
-        end = round((visual + 0.65) * 100)
+        end = round((visual + 1.2) * 100)
         levels = [(slot, amplitude(audio_pcm, 880, slot * 480, 480)) for slot in range(start, end)]
         peak = max(level for _, level in levels)
         assert peak > 0.004, (visual, peak)
         onset = next(slot / 100 for slot, level in levels if level > peak * 0.4)
-        measured.append(dict(visual_sec=visual, audio_sec=onset, offset_ms=round((onset - visual) * 1000, 2),
-                             tone_peak=peak))
+        measured.append(dict(calibrated_sync(visual, onset, reference), tone_peak=peak))
     longest = max(sum(1 for _ in group) for color, group in itertools.groupby(colors) if color != 'white')
     result = dict(native_size=[width, height], output_frames=len(colors),
                   duration=float(info['format']['duration']), longest_nonflash_run_frames=longest,
@@ -146,7 +169,7 @@ def main():
     (args.evidence / 'native-soak.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     print(json.dumps(result))
     assert len(colors) == int(video['nb_read_frames']) >= 17999 and result['duration'] >= 599.96
-    assert longest <= 18 and all(abs(item['offset_ms']) <= 100 for item in measured), result
+    assert longest <= 18 and all(item['worst_case_abs_ms'] <= 100 for item in measured), result
 
 
 if __name__ == '__main__':

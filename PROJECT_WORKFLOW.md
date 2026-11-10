@@ -3,7 +3,7 @@
 - 日期：2026-11-10，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- **当前阶段** Phase 8 T028 闸门待补齐。十分钟实录、区域短测和 GUI 设置复测结果已记录。
+- **当前阶段** Phase 8 T028 闸门待补齐。本机区域、双路混音、十分钟校准同步及 GUI 设置复测已通过。独立 Windows 结果待回传。
 - Phase 8 补测入口见 [干净 Windows 验收](docs/build-phase8.md)，闸门状态与证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
 - Phase 6 复跑与证据见 [运行与验证](docs/build-phase6.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-6-五格式播放与剪辑)。原始证据在 work/runs/phase6/ 和 work/runs/formats/。
@@ -26,11 +26,11 @@
 - 已确认：MP4、MOV、AVI、FLV 均支持；WAV 仅音频。离线中文字幕；输入旁白稿、本地合成、音色/语速/音量可调及原声混音；模型随交付准备。
 - 未纳入：看画面自动写稿、云端 AI、模型训练、声音克隆、跨平台、发布或部署。
 - 普通实现策略：窗口缩放适配固定输出画布，最小化提示并暂停，关闭目标安全结束；具体风险探针见 research.md。这些为工程选择，不冒充用户单独批准。
-- 量化质量目标：100ms 音画偏差、一帧剪辑误差等仅为候选；未冻结、未实测，详见 docs/acceptance.md。
+- 量化质量目标：100ms 音画偏差、一帧剪辑误差等为候选，尚未冻结。Phase 8 的默认系统回环同步已实测，详见 docs/acceptance.md。
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
 - OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
 - Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 补齐 T028 的独立 Windows 结果、校准音画同步结果与真实区域和混音复测。闸门通过后才执行 T029–T030。
+- **下一步** 核对独立 Windows 的 CLI、GUI 播放与导出证据。闸门通过后才执行 T029–T030。

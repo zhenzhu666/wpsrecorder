@@ -14,6 +14,54 @@ from test_native_soak import write_cue
 from test_recording import probe, run, sha
 
 
+def wait_for_consent_host(win, recorder):
+    find = win.FindWindowExW
+    find.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+    find.restype = wintypes.HWND
+    position = win.SetWindowPos
+    position.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+    owner = win.GetWindowThreadProcessId
+    owner.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    deadline = time.monotonic() + 10
+    while recorder.poll() is None and time.monotonic() < deadline:
+        host = find(None, None, 'WpsRecorderDisplayPickerHost', None)
+        while host:
+            pid = wintypes.DWORD()
+            owner(host, ctypes.byref(pid))
+            if pid.value == recorder.pid:
+                # The picker host temporarily sits above the full-screen test pattern.
+                assert position(host, wintypes.HWND(-1), 0, 0, 0, 0, 0x0013), ctypes.WinError()
+                return
+            host = find(None, host, 'WpsRecorderDisplayPickerHost', None)
+        time.sleep(0.05)
+    raise RuntimeError('Recorder consent host did not appear; see cli.log')
+
+
+def fixture_covers_region(win, points, white_right, white_bottom):
+    # Composited capture borders can win hit-testing without obscuring the pattern.
+    get_pixel = ctypes.windll.gdi32.GetPixel
+    get_pixel.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]
+    get_pixel.restype = wintypes.DWORD
+    dc = win.GetDC(None)
+    if not dc:
+        return False
+    try:
+        for x, y in points:
+            pixel = get_pixel(dc, x, y)
+            if pixel == 0xffffffff:
+                return False
+            r, g, b = pixel & 255, (pixel >> 8) & 255, (pixel >> 16) & 255
+            if x < white_right and y < white_bottom:
+                matches = min(r, g, b) >= 210
+            else:
+                matches = (r > 140 and g < 100 and b < 100) or (g > 140 and r < 100 and b < 100)
+            if not matches:
+                return False
+        return True
+    finally:
+        win.ReleaseDC(None, dc)
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ('fixture', 'cli', 'ffmpeg', 'evidence'):
@@ -24,6 +72,9 @@ def main():
     cue = output.with_name('cue.wav')
     write_cue(cue)
     win = ctypes.windll.user32
+    win.GetDC.argtypes = [wintypes.HWND]
+    win.GetDC.restype = wintypes.HDC
+    win.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
     win.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
     win.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
     assert win.GetSystemMetrics(80) == 1, 'Use an explicitly prepared single display'
@@ -32,26 +83,34 @@ def main():
     x, y = display_width // 16, display_height // 16
     pointer = (display_width // 8 - x + 30, 30)
     assert width > pointer[0] + 26 and height > 60
-    fixture = subprocess.Popen([str(args.fixture), '--fixture-display'], stdout=subprocess.PIPE, text=True)
+    fixture = subprocess.Popen([str(args.fixture), '--fixture-region'], stdout=subprocess.PIPE, text=True)
     recorder = None
     tone_at = None
     pointer_at = None
     previous = wintypes.POINT()
     moved = False
     try:
-        assert fixture.stdout.readline().strip() == 'fixture_ready'
+        assert int(fixture.stdout.readline()) != 0
+        points = [(px, py) for px in (x + 10, x + width // 2, x + width - 20)
+                  for py in (y, y + height // 2, y + height - 1)]
         with (args.evidence / 'cli.log').open('wb') as log:
             recorder = subprocess.Popen([str(args.cli), '--record', '--pick-target',
                                          '--region', f'{x},{y},{width},{height}', '--duration', '12',
                                          '--res', f'{width}x{height}', '--fps', '30', '--audio', 'mix',
                                          '--output', str(output)], stdout=log, stderr=log)
+            wait_for_consent_host(win, recorder)
             stage = output.with_suffix('.mp4.part')
             limit = time.monotonic() + 100
             while not stage.exists() and recorder.poll() is None and time.monotonic() < limit:
                 time.sleep(0.08)
             assert stage.exists(), 'Recording did not start; see cli.log'
+            startup_grace = time.monotonic() + 0.25
             limit = time.monotonic() + 18
             while recorder.poll() is None and time.monotonic() < limit:
+                if not fixture_covers_region(win, points, display_width // 8, display_height // 8):
+                    assert time.monotonic() < startup_grace, 'Synthetic fixture pattern is obscured'
+                    time.sleep(0.03)
+                    continue
                 reply = subprocess.run([str(args.cli), '--status'], capture_output=True, timeout=15)
                 if reply.returncode == 0:
                     status = json.loads(reply.stdout)
