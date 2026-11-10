@@ -30,7 +30,7 @@
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
 - OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
-- Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
+- Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
 - **下一步** 核对独立 Windows 的 CLI、GUI 播放与导出证据。闸门通过后才执行 T029–T030。
