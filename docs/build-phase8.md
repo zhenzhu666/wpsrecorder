@@ -9,6 +9,20 @@
 
 这次记录区分独立机器上的真实程序式 CLI、GUI 启动、内置预览及导出。开发机的干净 PATH 结果单独保存。
 
+## 任务书的无选择器 CLI
+
+在普通 Windows 登录会话中准备只显示合成内容的主屏。打开新解压目录的 PowerShell，使用尚不存在的文件名。执行下列命令时会直接录制主屏，默认无音频。
+
+```powershell
+.\exe_cli\wpsrecorder_cli.exe --record --duration 3 --output timed.mp4 --res 1920x1080 --fps 30
+.\exe_cli\wpsrecorder_cli.exe --start --output background.mp4
+.\exe_cli\wpsrecorder_cli.exe --status
+.\exe_cli\wpsrecorder_cli.exe --stop
+.\exe_cli\wpsrecorder_cli.exe --status
+```
+
+后台录制中应返回 `recording` 和递增的帧数，停止后应返回 `idle`。两个 MP4 应能打开播放。主屏直录在 WGC 的 `CreateForMonitor` 返回 `0x80070005` 时尝试 DXGI Desktop Duplication，DXGI 拒绝访问时报告错误。窗口、区域和显式选择器走各自原有的路径。 [Microsoft DXGI 桌面复制说明](https://learn.microsoft.com/windows/win32/direct3ddxgi/desktop-dup-api)
+
 ## 本机补测
 
 复验可见倒计时使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-countdown-fix.zip`。解压后打开 `exe_cli/wpsrecorder.exe`，选择 **Window** 和一个新文件名，设 **Countdown (s)** 为 **3**。点 **Start** 并选记事本后，主界面应依次显示 **Recording starts in 3 s**、**2 s**、**1 s**。倒数结束才打开 Windows 授权，确认记事本后录制开始。点 **Stop** 检查成片，换一个文件名再用 **5** 重试。选择 **0** 会直接进入授权。

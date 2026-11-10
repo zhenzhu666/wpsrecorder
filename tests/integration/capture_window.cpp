@@ -140,20 +140,26 @@ LRESULT CALLBACK paint(HWND window, UINT message, WPARAM wparam, LPARAM lparam) 
         }
         const auto color = GetTickCount64() / 200 % 2 ? RGB(210, 35, 30) : RGB(25, 205, 45);
         const HBRUSH brush = CreateSolidBrush(color);
-        FillRect(dc, &paint.rcPaint, brush);
-        DeleteObject(brush);
         if (GetPropW(window, L"T009Fullscreen")) {
             RECT client{};
             GetClientRect(window, &client);
             const int w = client.right;
             const int h = client.bottom;
+            // Keep the corner markers visible while a desktop capture samples the repaint.
+            const RECT bands[]{{w / 8, 0, w - w / 8, h / 8},
+                               {0, h / 8, w, h - h / 8},
+                               {w / 8, h - h / 8, w - w / 8, h}};
+            for (const auto& band : bands) FillRect(dc, &band, brush);
             for (const int x : {0, w - w / 8}) {
                 for (const int y : {0, h - h / 8}) {
                     const RECT marker{x, y, x + w / 8, y + h / 8};
                     FillRect(dc, &marker, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
                 }
             }
+        } else {
+            FillRect(dc, &paint.rcPaint, brush);
         }
+        DeleteObject(brush);
         EndPaint(window, &paint);
         return 0;
     }

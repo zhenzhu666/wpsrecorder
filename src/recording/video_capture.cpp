@@ -1,10 +1,11 @@
 #include "video_capture.h"
 #include <QtCore/QDeadlineTimer>
+#include <QtGui/QPainter>
 #include <windows.h>
 #include <shobjidl_core.h>
 #include <dwmapi.h>
 #include <d3d11.h>
-#include <dxgi.h>
+#include <dxgi1_2.h>
 #include <roapi.h>
 #include <windows.graphics.capture.interop.h>
 #include <windows.graphics.directx.direct3d11.interop.h>
@@ -13,6 +14,7 @@
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 #include <atomic>
 #include <cstring>
+#include <vector>
 
 namespace wpsrecorder {
 namespace {
@@ -93,6 +95,42 @@ void pumpPickerMessages() {
     }
     MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);
 }
+
+void drawDesktopPointer(QImage& image, QPoint position, const DXGI_OUTDUPL_POINTER_SHAPE_INFO& shape,
+                        const std::vector<BYTE>& bytes) {
+    const bool mono = shape.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MONOCHROME;
+    const auto minPitch = mono ? (size_t(shape.Width) + 7) / 8 : size_t(shape.Width) * 4;
+    if (!shape.Width || !shape.Height || shape.Width > INT_MAX || shape.Height > INT_MAX ||
+        !shape.Pitch || shape.Pitch > INT_MAX || shape.Pitch < minPitch ||
+        shape.Height > bytes.size() / shape.Pitch || (mono && shape.Height % 2)) return;
+    const int width = int(shape.Width);
+    const int height = int(shape.Height) / (mono ? 2 : 1);
+    if (shape.Type == DXGI_OUTDUPL_POINTER_SHAPE_TYPE_COLOR) {
+        const QImage pointer(bytes.data(), width, height, int(shape.Pitch), QImage::Format_ARGB32);
+        QPainter painter(&image);
+        painter.drawImage(position, pointer);
+        return;
+    }
+    if (!mono && shape.Type != DXGI_OUTDUPL_POINTER_SHAPE_TYPE_MASKED_COLOR) return;
+    const auto clipped = QRect(position, QSize(width, height)).intersected(image.rect());
+    for (int y = clipped.top(); y <= clipped.bottom(); ++y) {
+        auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+        const auto* shapeRow = bytes.data() + size_t(y - position.y()) * shape.Pitch;
+        for (int x = clipped.left(); x <= clipped.right(); ++x) {
+            const int column = x - position.x();
+            if (mono) {
+                const unsigned mask = 0x80u >> (column % 8);
+                const bool andBit = shapeRow[column / 8] & mask;
+                const bool xorBit = shapeRow[size_t(height) * shape.Pitch + column / 8] & mask;
+                row[x] = ((andBit ? row[x] : 0) ^ (xorBit ? 0xffffff : 0)) | 0xff000000;
+            } else {
+                QRgb pixel;
+                std::memcpy(&pixel, shapeRow + size_t(column) * sizeof(pixel), sizeof(pixel));
+                row[x] = (qAlpha(pixel) ? row[x] ^ pixel : pixel) | 0xff000000;
+            }
+        }
+    }
+}
 }
 
 struct VideoCapture::Impl {
@@ -102,6 +140,12 @@ struct VideoCapture::Impl {
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
     com_ptr<ID3D11Texture2D> staging;
+    com_ptr<IDXGIOutputDuplication> duplication;
+    QSize desktopSize;
+    int desktopRotation = 0;
+    DXGI_OUTDUPL_POINTER_POSITION pointerPosition{};
+    DXGI_OUTDUPL_POINTER_SHAPE_INFO pointerShape{};
+    std::vector<BYTE> pointerBytes;
     IDirect3DDevice frameDevice{nullptr};
     HWND targetWindow = nullptr;
     GraphicsCaptureItem item{nullptr};
@@ -119,7 +163,7 @@ struct VideoCapture::Impl {
         if (SUCCEEDED(apartment)) RoUninitialize();
     }
 
-    QString open(HMONITOR monitor, HWND window) {
+    QString open(HMONITOR monitor, HWND window, bool allowDuplication) {
         targetWindow = window;
         const char* operation = "Initialize Windows Graphics Capture";
         try {
@@ -129,11 +173,114 @@ struct VideoCapture::Impl {
             operation = window ? "Create capture item for window" : "Create capture item for monitor";
             if (window)
                 check_hresult(factory->CreateForWindow(window, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
-            else
-                check_hresult(factory->CreateForMonitor(monitor, guid_of<IGraphicsCaptureItem>(), put_abi(item)));
+            else {
+                const HRESULT result = factory->CreateForMonitor(monitor, guid_of<IGraphicsCaptureItem>(), put_abi(item));
+                if (result == E_ACCESSDENIED && allowDuplication) return openDesktopDuplication(monitor);
+                check_hresult(result);
+            }
             return startCapture(true);
         } catch (const hresult_error& error) {
             return captureError(operation, error);
+        }
+    }
+
+    QString openDesktopDuplication(HMONITOR monitor) {
+        try {
+            com_ptr<IDXGIFactory1> factory;
+            check_hresult(CreateDXGIFactory1(__uuidof(IDXGIFactory1), factory.put_void()));
+            for (UINT adapterIndex = 0;; ++adapterIndex) {
+                com_ptr<IDXGIAdapter1> adapter;
+                const HRESULT nextAdapter = factory->EnumAdapters1(adapterIndex, adapter.put());
+                if (nextAdapter == DXGI_ERROR_NOT_FOUND) break;
+                check_hresult(nextAdapter);
+                for (UINT outputIndex = 0;; ++outputIndex) {
+                    com_ptr<IDXGIOutput> output;
+                    const HRESULT nextOutput = adapter->EnumOutputs(outputIndex, output.put());
+                    if (nextOutput == DXGI_ERROR_NOT_FOUND) break;
+                    check_hresult(nextOutput);
+                    DXGI_OUTPUT_DESC description{};
+                    check_hresult(output->GetDesc(&description));
+                    if (!description.AttachedToDesktop || description.Monitor != monitor) continue;
+                    check_hresult(D3D11CreateDevice(adapter.get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+                        D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION,
+                        device.put(), nullptr, context.put()));
+                    check_hresult(output.as<IDXGIOutput1>()->DuplicateOutput(device.get(), duplication.put()));
+                    const auto bounds = description.DesktopCoordinates;
+                    desktopSize = QSize(bounds.right - bounds.left, bounds.bottom - bounds.top);
+                    if (description.Rotation >= DXGI_MODE_ROTATION_ROTATE90)
+                        desktopRotation = 90 * (description.Rotation - DXGI_MODE_ROTATION_IDENTITY);
+                    return {};
+                }
+            }
+            return "WGC monitor access denied (0x80070005); DXGI could not find the primary display";
+        } catch (const hresult_error& error) {
+            return captureError("WGC monitor access denied (0x80070005); initialize DXGI Desktop Duplication", error);
+        }
+    }
+
+    QImage readTexture(ID3D11Texture2D* texture, QSize frameSize) {
+        if (!staging) {
+            D3D11_TEXTURE2D_DESC description{};
+            texture->GetDesc(&description);
+            description.Usage = D3D11_USAGE_STAGING;
+            description.BindFlags = 0;
+            description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+            description.MiscFlags = 0;
+            check_hresult(device->CreateTexture2D(&description, nullptr, staging.put()));
+        }
+        QImage copy(frameSize, QImage::Format_RGB32);
+        if (copy.isNull()) throw hresult_error(E_OUTOFMEMORY, L"Cannot allocate captured frame");
+        context->CopyResource(staging.get(), texture);
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
+        for (int row = 0; row < frameSize.height(); ++row) {
+            const auto* source = static_cast<const BYTE*>(mapped.pData) + size_t(row) * mapped.RowPitch;
+            std::memcpy(copy.scanLine(row), source, size_t(copy.bytesPerLine()));
+        }
+        context->Unmap(staging.get(), 0);
+        return copy;
+    }
+
+    QString pollDesktop(QImage& image) {
+        try {
+            DXGI_OUTDUPL_FRAME_INFO info{};
+            com_ptr<IDXGIResource> resource;
+            const HRESULT result = duplication->AcquireNextFrame(0, &info, resource.put());
+            if (result == DXGI_ERROR_WAIT_TIMEOUT) return {};
+            check_hresult(result);
+            struct Frame {
+                IDXGIOutputDuplication* source;
+                ~Frame() { source->ReleaseFrame(); }
+            } frame{duplication.get()};
+
+            if (info.LastMouseUpdateTime.QuadPart) pointerPosition = info.PointerPosition;
+            if (info.PointerShapeBufferSize) {
+                pointerBytes.resize(info.PointerShapeBufferSize);
+                UINT size = 0;
+                check_hresult(duplication->GetFramePointerShape(info.PointerShapeBufferSize,
+                    pointerBytes.data(), &size, &pointerShape));
+                pointerBytes.resize(size);
+            }
+            // The initial pointer-only update can precede the first real desktop image.
+            if (!staging && !info.LastPresentTime.QuadPart) return {};
+            const auto texture = resource.as<ID3D11Texture2D>();
+            D3D11_TEXTURE2D_DESC description{};
+            texture->GetDesc(&description);
+            const QSize nativeSize(int(description.Width), int(description.Height));
+            const auto expected = desktopRotation % 180 ? desktopSize.transposed() : desktopSize;
+            if (nativeSize != expected || description.Format != DXGI_FORMAT_B8G8R8A8_UNORM)
+                return "DXGI primary display format or size changed during recording";
+            auto copy = readTexture(texture.get(), nativeSize);
+            if (desktopRotation) copy = copy.transformed(QTransform().rotate(desktopRotation));
+            if (copy.isNull()) return "Cannot allocate rotated desktop frame";
+            if (pointerPosition.Visible) {
+                const auto point = pointerPosition.Position;
+                drawDesktopPointer(copy, QPoint(point.x, point.y), pointerShape, pointerBytes);
+            }
+            image = std::move(copy);
+            return {};
+        } catch (const hresult_error& error) {
+            return captureError("Read DXGI primary display frame", error);
         }
     }
 
@@ -239,6 +386,7 @@ struct VideoCapture::Impl {
     }
 
     QString poll(QImage& image) {
+        if (duplication) return pollDesktop(image);
         try {
             if (*closed) return "Capture target closed";
             auto frame = pool.TryGetNextFrame();
@@ -257,26 +405,7 @@ struct VideoCapture::Impl {
             auto access = frame.Surface().as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>();
             com_ptr<ID3D11Texture2D> texture;
             check_hresult(access->GetInterface(__uuidof(ID3D11Texture2D), texture.put_void()));
-            if (!staging) {
-                D3D11_TEXTURE2D_DESC description{};
-                texture->GetDesc(&description);
-                description.Usage = D3D11_USAGE_STAGING;
-                description.BindFlags = 0;
-                description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-                description.MiscFlags = 0;
-                check_hresult(device->CreateTexture2D(&description, nullptr, staging.put()));
-            }
-            QImage copy(size.Width, size.Height, QImage::Format_RGB32);
-            if (copy.isNull()) return "Cannot allocate captured frame";
-            context->CopyResource(staging.get(), texture.get());
-            D3D11_MAPPED_SUBRESOURCE mapped{};
-            check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
-            for (int row = 0; row < size.Height; ++row) {
-                const auto* source = static_cast<const unsigned char*>(mapped.pData) + size_t(row) * mapped.RowPitch;
-                std::memcpy(copy.scanLine(row), source, size_t(copy.bytesPerLine()));
-            }
-            context->Unmap(staging.get(), 0);
-            image = std::move(copy);
+            image = readTexture(texture.get(), QSize(size.Width, size.Height));
             return {};
         } catch (const hresult_error& error) {
             return captureError("Read Windows Graphics Capture frame", error);
@@ -293,7 +422,7 @@ QString VideoCapture::openTarget(const RecordingOptions& options, bool picker) {
     if (options.target == "window" && (!IsWindow(window) || IsIconic(window)))
         return "Restore the selected window before capture";
     if (picker) return impl_->openWithPicker(window);
-    return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), window);
+    return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), window, options.target == "display");
 }
 
 bool VideoCapture::targetMinimized() const {

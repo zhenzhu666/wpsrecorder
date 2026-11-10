@@ -29,7 +29,7 @@ Phase 1仅完成依赖/参考格式/解码路径探针，结果在docs/bootstrap
 | AC-07 / FR-013,FR-014 | 录制中/空闲截图、保存设置、重启 | 图片内容范围正确、不覆盖；配置值重启保留 | tests/acceptance/settings.md | Phase 5 合成录制中/空闲 PNG、防覆盖及 INI 写入重读通过。GUI 手工重启待复核 |
 | AC-08 / FR-015 | 四种自产视频逐一内置播放 | 播停、拖动、音量、0.5/1/2倍速、全屏均有效，无需系统额外解码包 | tests/acceptance/player.md、tests/integration/test_player.py | Phase 6 四格式定位、播放暂停、倍速、音量、全屏与 Qt PCM 输出通过 |
 | AC-09 / FR-016..018 | 编号20秒素材；裁剪[2,8)，拆分[0,5)/[5,10)，逆序合并；混参数与缺音轨 | 区间、片段顺序和声音符合独立标记，源文件哈希不变；边界误差实测 | tests/integration/test_editing.py | Phase 6 裁剪、拆分、逆序合并、无声段填充与源哈希检查通过 |
-| AC-10 / FR-019,FR-020 | 五命令、无后台、并发开始、重复停止、GUI关闭/异常退出后接管 | 返回码/单行JSON合法，最多一场录制；客户端退出后仍可控制，指标来自worker | tests/contract/test_cli.py | Phase 4 合成 GUI 继续后台和异常退出后 CLI 接管均通过 |
+| AC-10 / FR-019,FR-020 | 五命令、无后台、并发开始、重复停止、GUI关闭/异常退出后接管 | 返回码/单行JSON合法，最多一场录制；客户端退出后仍可控制，指标来自worker | tests/contract/test_cli.py、tests/integration/test_unattended_cli.py | 合成 GUI 后台接管通过；Phase 8 本机主屏无选择器定时和后台实录通过 |
 | AC-11 / FR-021 | 无开发环境机器、干净PATH，安装运行 | GUI/CLI/四格式预览/录制导出成功，依赖齐全，不引用开发机路径 | tests/acceptance/package.md | Phase 7 本机新解压目录、系统 PATH 启动和四格式流程通过。独立干净 Windows 待复测 |
 | AC-12 / FR-022 | 同名文件、不可写路径、设备失效、受控写失败/中断 | 失败非零、不崩溃、不覆盖旧文件、不假报成品；逐格式恢复边界记录 | tests/integration/test_failures.py | Phase 7 写入和设备故障注入、只读同名、超时与中断矩阵通过。MP4/MOV 硬中断未能直接重封装 |
 | AC-13 / FR-023 | 1080p30连续至少600秒；初选20次启停 | 无崩溃；视频完整，实测帧标记/最长冻结/资源趋势，人工看听不卡顿 | tests/acceptance/soak.md | Phase 7 合成 1080p30 600 秒、18000 帧、20 次启停通过。真实高负载画面待测 |
@@ -44,15 +44,15 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 | 基础模块 | 主要需求及检查 | 已有运行证据 | 闸门补测或限制 |
 |---|---|---|---|
-| B1 画面采集 | FR-001、FR-023 · AC-01、AC-13 | T009 正式 CLI 选择器主屏实录 90 帧。Phase 7 合成 1080p30 连续 600 秒、18000 帧，20 次启停 | 真实 WGC 窗口 1080p30 实录 600 秒、18000 帧全解码，最长同色 8 帧。程序式 WGC 本机仍被拒 |
+| B1 画面采集 | FR-001、FR-023 · AC-01、AC-13 | T009 正式 CLI 选择器主屏实录 90 帧。Phase 7 合成 1080p30 连续 600 秒、18000 帧，20 次启停 | 真实 WGC 窗口 1080p30 实录 600 秒、18000 帧全解码。程序式 WGC 本机仍被拒，主屏无选择器 CLI 已通过 DXGI 实录 |
 | B2 编码封装 | FR-002、FR-003 · AC-01、AC-02 | 720p/1080p、15/30 FPS、两个码率设置。四视频录制和五格式导出完整解码。WAV 只有 PCM，缺音轨拒绝 | 查对应输出及哈希 |
 | B3 音频 | FR-004–006 · AC-03 | 四音源模式合成双音及闪光。真实麦克风与系统回环分开短测通过 | 真实双路混音通过。十分钟校准复测通过，三组校准偏差为 −29.38、−30.59、−34.14 ms，计入本次测量不确定性后最大 80.57 ms |
 | B4 GUI 控制 | FR-007 · AC-04 | GUI 起停、计时、定位，后台在 GUI 关闭或异常退出后由 CLI 接管。后台故障提示部分文件 | 最终全量回归中 GUI 会话用例通过 |
 | B5 播放与剪辑 | FR-015–018 · AC-08、AC-09 | 四格式内置播放器、Qt 音频输出、倍速和全屏。裁剪、拆分、逆序合并、混参数和缺音轨通过，源文件哈希保持 | 独立机器 GUI 预览和另存复测 |
 | B6 进阶基础 | FR-008–014、FR-021 · AC-05–07、AC-11 | 真窗口移动、缩放、最小化和关闭。暂停和倒计时合成通过。选区/光标、两种截图及 INI 读写合成通过。ZIP 本机干净 PATH 复测通过 | 活动截图为 1920×1080。离屏框选和两个进程间设置恢复通过。主屏 320×180 区域、红绿标记与光标实测通过。独立安装待确认 |
-| 评测及交付 | FR-019–020、FR-022–024 · AC-10、AC-12–14 | CLI 五命令、状态 JSON、异常接管和故障注入。ZIP 45 项、用户授权实录 6 秒。硬中断 AVI/FLV 可救出部分视频，MP4/MOV 未直接恢复 | 独立机器程序式录制、启停和状态复测，源码与 ZIP 核对 |
+| 评测及交付 | FR-019–020、FR-022–024 · AC-10、AC-12–14 | CLI 五命令、状态 JSON、异常接管和故障注入。ZIP 45 项、用户授权实录 6 秒。硬中断 AVI/FLV 可救出部分视频，MP4/MOV 未直接恢复 | 本机任务书命令实录、启停和状态已通过。独立 Windows 未验证 |
 
-闸门暂未通过。本机十分钟画面稳定性、活动截图、校准同步、区域与混音、GUI 设置补测均通过。当前按用户安排继续本机图形界面验收。程序式 WGC 仍受本机权限限制，独立 Windows 尚未验证。输入与基线哈希见 `work/runs/phase8/input-sha256.json`。只有完成必做证据核对后才建立 MVP 代码检查点，再执行 T029 和 T030。
+闸门暂未通过。本机十分钟画面稳定性、活动截图、校准同步、区域与混音、GUI 设置和无选择器主屏 CLI 补测均通过。当前按用户安排继续本机图形界面验收。程序式 WGC 仍受本机权限限制，独立 Windows 尚未验证。输入与基线哈希见 `work/runs/phase8/input-sha256.json`。只有完成必做证据核对后才建立 MVP 代码检查点，再执行 T029 和 T030。
 
 ### Phase 8 补测记录
 
@@ -67,6 +67,9 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 - Browse 修正后 Release 构建、ZIP 校验、解压版 CLI 版本查询通过。解压 GUI 的 SHA256 与 Release 构建一致。全量 CTest 通过 15/16 项，唯一失败仍为本机程序式 WGC 窗口捕获 `0x80070005`。见 `browse-fix-build.log`、`browse-package.log`、`ctest-browse-fix.log`。
 - B6 可见倒计时先用真实 GUI 控件配合合成录制验证失败，旧版未显示数字。修正后状态区逐秒显示 3→2→1 或 5→4→3→2→1，倒数期间无暂存或成品文件，结束后才启动录制进程。专项测得进入录制分别为 3102 ms、5062 ms，停止后产物可解码。实际交互录制在倒数结束后进入 Windows 捕获授权，确认后才开始采集。见 `countdown-red.log`、`countdown-green.log`。
 - Release 构建与倒计时修复 ZIP 校验通过，解压 GUI 与构建产物 SHA256 一致，解压 CLI 输出版本 `0.0.1`。首轮全量回归的播放器退出 1，直接复跑四格式通过，随后全量复跑 15/16 通过，唯一失败仍为程序式 WGC `0x80070005`。见 `countdown-package.log`、`ctest-countdown.log`、`countdown-playback-direct.log`、`ctest-countdown-recheck.log`。
+- 用户准备合成单屏后，用任务书参数复现 `--record --duration 3 --output timed.mp4 --res 1920x1080 --fps 30` 与 `--start --output background.mp4`，两条旧版命令均在 WGC `CreateForMonitor` 返回 `0x80070005` 后退出 1。仅主屏无选择器路径遇到该错误时尝试 DXGI。首轮 DXGI 实录观察到起始空帧，随后等待首次有桌面更新的帧才开始写入。测试夹具也改为在重绘时保留白角，防止把绘制间隙误判为采集问题。原始证据见 `unattended-red-135501/cli.json`。
+- 最终两条命令及 `--status`、`--stop` 均退出 0，全程无选择器、无音频。定时录像为 3.000 秒 90 帧；后台为 2.167 秒 65 帧，状态从 `recording` 回到 `idle`。两段 1080p30 H.264 完整解码，四角及红绿变化符合夹具预期，抽样检出光标，无残留暂存文件。见 `unattended-final-135953/cli.json`。新采集路径仅做了本机短测，十分钟旧实测仍是 WGC 窗口路径。
+- Release 构建和新 ZIP 校验通过，解压的 GUI/CLI 哈希与构建产物一致，解压 CLI 版本为 `0.0.1`。执行 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，80.85 秒内通过 15/16 项，唯一失败为仍要求程序式窗口 WGC 的 `phase3.wgc_test_window`，返回 `0x80070005`。见 `unattended-final-build.log`、`unattended-package.log`、`ctest-unattended.log`。
 - 首轮全量回归发现故障测试在本地控制服务就绪前调用状态查询。测试现等待首次暂存文件出现，并在等待中检查子进程存活。专项复跑通过，见 `ctest-gate.log` 和 `failures-recheck.log`。
 - 执行 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，71.77 秒内通过 14/15 项，退出 8。唯一失败为 `phase3.wgc_test_window`，程序式窗口捕获返回 `0x80070005`。最终证据见 `ctest-final.log`。
 - 独立 Windows 使用 Phase 7 交付 ZIP。用 [干净 Windows 验收入口](build-phase8.md) 回收 CLI 输出、二进制哈希及 GUI 播放和另存结果。原生 Spec Kit 前置和阶段边界检查通过，分别验证材料存在和闸门未被提前勾选。
