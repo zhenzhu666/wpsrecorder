@@ -32,6 +32,7 @@
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 #include <functional>
+#include <memory>
 
 namespace {
 using namespace wpsrecorder;
@@ -150,7 +151,14 @@ public:
             submit([resume] { return requestWorker(resume ? "resume" : "pause"); },
                    [this](const QJsonObject& reply) { showErrorOrRefresh(reply); });
         });
-        connect(&stop_, &QPushButton::clicked, this, [this] { stop(false); });
+        connect(&stop_, &QPushButton::clicked, this, [this] {
+            if (startupCancel_) {
+                *startupCancel_ = true;
+                stop_.setEnabled(false);
+                return;
+            }
+            stop(false);
+        });
         connect(&locate_, &QPushButton::clicked, this, [this] {
             QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(lastOutput_).absolutePath()));
         });
@@ -164,15 +172,42 @@ public:
     }
 
 #ifdef WPSRECORDER_TEST_GUI
-    void verifyCountdown(int seconds, const QString& output) {
+    void verifyCountdown(int seconds, const QString& output, bool cancelFirst) {
         countdown_.setCurrentText(QString::number(seconds));
         auto* monitor = new QTimer(this);
         QElapsedTimer elapsed;
         elapsed.start();
         connect(monitor, &QTimer::timeout, this,
-            [this, monitor, elapsed, output, seconds, next = seconds]() mutable {
+            [this, monitor, elapsed, output, seconds, next = seconds, waiting = false,
+             cancelFirst, cancelSent = false]() mutable {
+                if (state_.text() == "Waiting for Windows authorization...") waiting = true;
                 const auto match = QRegularExpression("^Recording starts in ([1-5]) s$").match(state_.text());
+                if (cancelFirst) {
+                    if (match.hasMatch() && !cancelSent && stop_.isEnabled() && stop_.text() == "Cancel countdown") {
+                        cancelSent = true;
+                        stop_.click();
+                    }
+                    if (cancelSent && message_.text() == "Recording startup canceled" && start_.isEnabled()) {
+                        if (QFileInfo::exists(output) || QFileInfo::exists(partialOutputPath(output))) {
+                            QCoreApplication::exit(1);
+                            return;
+                        }
+                        cancelFirst = false;
+                        waiting = false;
+                        elapsed.restart();
+                        QTextStream(stdout) << "canceled" << Qt::endl;
+                        start_.click();
+                    } else if (recording()) {
+                        QCoreApplication::exit(1);
+                    }
+                    return;
+                }
                 if (match.hasMatch()) {
+                    if (!waiting) {
+                        QTextStream(stderr) << "Countdown shown before authorization" << Qt::endl;
+                        QCoreApplication::exit(1);
+                        return;
+                    }
                     const int visible = match.captured(1).toInt();
                     if (visible == next) {
                         QTextStream(stdout) << visible << Qt::endl;
@@ -185,7 +220,7 @@ public:
                 }
                 if (!recording()) return;
                 monitor->stop();
-                if (next || elapsed.elapsed() < seconds * 1000) {
+                if (!waiting || next || elapsed.elapsed() < seconds * 1000) {
                     QTextStream(stderr) << "Missing visible countdown or recording started early" << Qt::endl;
                     QCoreApplication::exit(1);
                     return;
@@ -193,6 +228,21 @@ public:
                 QTextStream(stdout) << "recording " << elapsed.elapsed() << Qt::endl;
                 stop(true);
             });
+        monitor->start(20);
+        QTimer::singleShot(0, &start_, &QPushButton::click);
+    }
+
+    void verifyStartRejected(const QString& reason) {
+        countdown_.setCurrentText("3");
+        auto* monitor = new QTimer(this);
+        connect(monitor, &QTimer::timeout, this, [this, reason] {
+            if (state_.text().startsWith("Recording starts in") || recording()) {
+                QCoreApplication::exit(1);
+                return;
+            }
+            if (message_.text().contains(reason) && start_.isEnabled() && state_.text() == "Idle")
+                QCoreApplication::exit(0);
+        });
         monitor->start(20);
         QTimer::singleShot(0, &start_, &QPushButton::click);
     }
@@ -303,6 +353,7 @@ private:
         target_.setEnabled(!recording());
         media_.setEnabled(!recording());
         pause_.setText(view_["paused"].toBool() ? tr("Resume") : tr("Pause"));
+        stop_.setText(tr("Stop"));
         stop_.setEnabled(recording());
         locate_.setEnabled(!recording() && QFileInfo::exists(lastOutput_));
         state_.setText(recording()
@@ -420,41 +471,45 @@ private:
             return;
         }
         const auto output = QDir::current().absoluteFilePath(path);
-        QStringList args{"--start", "--output", output, "--audio", audio_.currentData().toString()};
-        if (synthetic) args << "--res" << "320x240" << "--fps" << "15";
-        else args << "--res" << QString("%1x%2").arg(width_.value()).arg(height_.value())
-                  << "--fps" << QString::number(fps_.value());
-        if (!appendTarget(args)) return;
-        message_.clear();
-        start_.setEnabled(false);
-        const int seconds = countdown_.currentText().toInt();
-        if (seconds == 0) {
-            launchRecording(args, output);
+        RecordingOptions options;
+        options.output = output;
+        options.container = QFileInfo(output).suffix().toLower();
+        options.width = synthetic ? 320 : width_.value();
+        options.height = synthetic ? 240 : height_.value();
+        options.fps = synthetic ? 15 : fps_.value();
+        options.audio = audio_.currentData().toString();
+        options.countdownSeconds = countdown_.currentText().toInt();
+        if (const auto error = validateOptions(options); !error.isEmpty()) {
+            message_.setText(error);
             return;
         }
-
-        busy_ = true;
-        state_.setText(tr("Recording starts in %1 s").arg(seconds));
-        auto* timer = new QTimer(this);
-        timer->setTimerType(Qt::PreciseTimer);
-        connect(timer, &QTimer::timeout, this, [this, timer, args, output, remaining = seconds]() mutable {
-            if (--remaining > 0) {
-                state_.setText(tr("Recording starts in %1 s").arg(remaining));
-                return;
-            }
-            timer->stop();
-            timer->deleteLater();
-            busy_ = false;
-            launchRecording(args, output);
-        });
-        timer->start(1000);
-    }
-
-    void launchRecording(const QStringList& args, const QString& output) {
-        state_.setText(tr("Starting recording..."));
+        QStringList args{"--start", "--output", output, "--audio", options.audio,
+                         "--res", QString("%1x%2").arg(options.width).arg(options.height),
+                         "--fps", QString::number(options.fps),
+                         "--countdown", QString::number(options.countdownSeconds)};
+        if (!appendTarget(args)) return;
+        if (synthetic) args << "--pick-target";
+        message_.clear();
+        start_.setEnabled(false);
+        state_.setText(tr("Waiting for Windows authorization..."));
         const auto recorder = recorder_;
-        submit([args, recorder] { return launchWorker(args, recorder); },
+        const auto cancel = std::make_shared<std::atomic_bool>(false);
+        startupCancel_ = cancel;
+        submit([this, args, recorder, cancel] {
+            return launchWorker(args, recorder, [this, cancel](int remaining) {
+                QMetaObject::invokeMethod(this, [this, cancel, remaining] {
+                    if (*cancel) return;
+                    state_.setText(remaining ? tr("Recording starts in %1 s").arg(remaining)
+                                             : tr("Starting recording..."));
+                    stop_.setText(remaining ? tr("Cancel countdown") : tr("Stop"));
+                    stop_.setEnabled(remaining > 0);
+                }, Qt::QueuedConnection);
+            }, cancel.get());
+        },
                [this, output](const QJsonObject& reply) {
+                   startupCancel_.reset();
+                   stop_.setEnabled(false);
+                   stop_.setText(tr("Stop"));
                    if (reply["ready"].toBool()) activeOutput_ = output;
                    else showView();
                    showErrorOrRefresh(reply);
@@ -462,6 +517,8 @@ private:
     }
 
     void stop(bool closeAfter) {
+        if (busy_) return;
+        state_.setText(tr("Saving recording..."));
         submit([] { return requestWorker("stop"); }, [this, closeAfter](const QJsonObject& reply) {
             activeOutput_.clear();
             if (reply.contains("error")) {
@@ -505,6 +562,7 @@ private:
     const QString settingsFile_;
     QString lastOutput_;
     QString activeOutput_;
+    std::shared_ptr<std::atomic_bool> startupCancel_;
     bool busy_ = false;
     bool smokeReady_ = false;
     bool closeApproved_ = false;
@@ -569,10 +627,16 @@ int main(int argc, char** argv) {
 #ifdef WPSRECORDER_TEST_GUI
     if (args.size() == 2 && args[1] == "--region-smoke") return regionSmoke();
     if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
-    if (args.size() == 4 && args[1] == "--countdown-smoke") {
+    if (args.size() == 4 && (args[1] == "--countdown-smoke" || args[1] == "--countdown-cancel-smoke")) {
         MainWindow window({}, args[3], args[3] + ".ini");
         window.show();
-        window.verifyCountdown(args[2].toInt(), args[3]);
+        window.verifyCountdown(args[2].toInt(), args[3], args[1] == "--countdown-cancel-smoke");
+        return app.exec();
+    }
+    if (args.size() == 4 && args[1] == "--start-reject-smoke") {
+        MainWindow window({}, args[2], args[2] + ".ini");
+        window.show();
+        window.verifyStartRejected(args[3]);
         return app.exec();
     }
     if (args.size() == 3 && args[1] == "--browse-smoke") {

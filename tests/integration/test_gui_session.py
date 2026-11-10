@@ -24,13 +24,32 @@ def main():
         return subprocess.run([str(args.cli), *command], capture_output=True, text=True, timeout=12)
 
     with tempfile.TemporaryDirectory(dir=args.evidence) as scratch:
-        for seconds in (3, 5):
+        root = Path(scratch)
+        existing = root / 'existing.mp4'
+        existing.write_bytes(b'keep this file')
+        for output, outcome, reason in (
+            (existing, 'cancel', 'Output already exists'),
+            (root / 'missing' / 'file.mp4', 'cancel', 'Output directory is missing'),
+            (root / 'cancel.mp4', 'cancel', 'Display selection canceled'),
+            (root / 'timeout.mp4', 'timeout', 'Display selection timed out'),
+        ):
+            rejected = subprocess.run([str(args.gui), '--start-reject-smoke', str(output), reason],
+                                      env=dict(env, WPSRECORDER_TEST_CONSENT=outcome), capture_output=True,
+                                      text=True, timeout=7)
+            assert rejected.returncode == 0 and not output.with_suffix('.mp4.part').exists(), rejected
+            assert output == existing or not output.exists()
+        assert existing.read_bytes() == b'keep this file'
+        for seconds in (0, 3, 5):
             output = Path(scratch) / f'countdown-{seconds}.mp4'
             try:
-                countdown = subprocess.run([str(args.gui), '--countdown-smoke', str(seconds), str(output)],
-                                           env=env, capture_output=True, text=True, timeout=16)
+                mode = '--countdown-cancel-smoke' if seconds == 5 else '--countdown-smoke'
+                countdown = subprocess.run([str(args.gui), mode, str(seconds), str(output)],
+                                           env=dict(env, WPSRECORDER_TEST_CONSENT='allow'),
+                                           capture_output=True, text=True, timeout=16)
                 assert countdown.returncode == 0, countdown
                 steps = countdown.stdout.splitlines()
+                if seconds == 5:
+                    assert steps.pop(0) == 'canceled', countdown
                 assert steps[:-1] == [str(i) for i in range(seconds, 0, -1)], steps
                 label, elapsed = steps[-1].split()
                 assert label == 'recording' and seconds * 1000 <= int(elapsed) < (seconds + 2) * 1000

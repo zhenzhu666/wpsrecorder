@@ -103,8 +103,9 @@ QJsonObject status(const char* state, double seconds = 0, qint64 frames = 0, dou
 }
 
 namespace {
-QString readFirstFrame(VideoCapture& capture, const RecordingOptions& options, QImage& frame, bool picker) {
-    if (const auto error = capture.openTarget(options, picker); !error.isEmpty()) return error;
+QString readFirstFrame(VideoCapture& capture, const RecordingOptions& options, QImage& frame, bool picker,
+                       const std::function<QString()>& afterConsent = {}) {
+    if (const auto error = capture.openTarget(options, picker, afterConsent); !error.isEmpty()) return error;
     QDeadlineTimer deadline(4500);
     while (!deadline.hasExpired()) {
         if (const auto error = capture.poll(frame); !error.isEmpty()) return error;
@@ -136,7 +137,8 @@ QString captureScreenshot(const RecordingOptions& options, bool synthetic, bool 
     return saveScreenshot(composeFrame(image, options.region), options.output);
 }
 
-QJsonObject launchWorker(const QStringList& arguments, const QString& executable) {
+QJsonObject launchWorker(const QStringList& arguments, const QString& executable,
+                         const std::function<void(int)>& progress, const std::atomic_bool* cancel) {
     const QString name = QCoreApplication::applicationName() + "-startup-" + QUuid::createUuid().toString(QUuid::Id128);
     QLocalServer startup;
     startup.setSocketOptions(QLocalServer::UserAccessOption);
@@ -156,8 +158,27 @@ QJsonObject launchWorker(const QStringList& arguments, const QString& executable
     const std::unique_ptr<QLocalSocket> peer(startup.nextPendingConnection());
     if (!peer || !isCurrentSessionClient(*peer))
         return failure("Recording worker did not connect from this Windows session");
-    const QJsonObject reply = receive(*peer, int(deadline.remainingTime()));
-    if (reply.contains("error") || reply["ready"].toBool()) return reply;
+    peer->setReadBufferSize(messageLimit);
+    bool cancelSent = false;
+    while (!deadline.hasExpired()) {
+        if (cancel && *cancel && !cancelSent) {
+            cancelSent = true;
+            if (!send(*peer, "cancel")) return failure("Could not cancel recording startup");
+        }
+        if (peer->canReadLine()) {
+            const auto reply = receive(*peer, 0);
+            if (reply.contains("error")) {
+                if (peer->state() == QLocalSocket::ConnectedState) peer->waitForDisconnected(1000);
+                return reply;
+            }
+            if (reply["ready"].toBool()) return reply;
+            if (!reply["countdown"].isDouble()) break;
+            if (progress) progress(reply["countdown"].toInt());
+        } else {
+            if (peer->state() != QLocalSocket::ConnectedState || peer->bytesAvailable() >= messageLimit) break;
+            peer->waitForReadyRead(qMin(50, int(deadline.remainingTime())));
+        }
+    }
     return failure("Recording worker did not confirm startup");
 }
 
@@ -209,18 +230,42 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     server.setMaxPendingConnections(8);
     if (!server.listen(name)) return failStartup(server.errorString());
 
-    if (options.countdownSeconds) {
-        QThread::sleep(static_cast<unsigned long>(options.countdownSeconds));
-        session.countdownElapsed();
-    }
+    const auto cancelled = [&] {
+        return !startupChannel.isEmpty() &&
+            (startup.state() != QLocalSocket::ConnectedState || startup.bytesAvailable() > 0);
+    };
+    const auto beforeCapture = [&]() -> QString {
+        for (int remaining = options.countdownSeconds; remaining > 0; --remaining) {
+            if (cancelled()) return "Recording startup canceled";
+            if (startup.isOpen() && !send(startup, QJsonDocument(QJsonObject{{"countdown", remaining}})
+                                                   .toJson(QJsonDocument::Compact)))
+                return "Recording startup canceled";
+            if (startupChannel.isEmpty()) QThread::msleep(1000);
+            else startup.waitForReadyRead(1000);
+        }
+        if (cancelled()) return "Recording startup canceled";
+        if (options.countdownSeconds) session.countdownElapsed();
+        if (startup.isOpen() && !send(startup, "{\"countdown\":0}")) return "Recording startup canceled";
+        return {};
+    };
 
     QImage frame;
     std::unique_ptr<VideoCapture> capture;
     if (synthetic) {
+        const auto consent = qgetenv("WPSRECORDER_TEST_CONSENT");
+        if (pickDisplay && !consent.isEmpty()) {
+            QThread::msleep(100);
+            if (consent == "cancel") return failStartup("Display selection canceled");
+            if (consent == "timeout") return failStartup("Display selection timed out");
+        }
+        if (const auto error = beforeCapture(); !error.isEmpty()) return failStartup(error);
         frame = syntheticFrame(options, qRgb(230, 40, 30));
     } else {
+        if (!pickDisplay) {
+            if (const auto error = beforeCapture(); !error.isEmpty()) return failStartup(error);
+        }
         capture = std::make_unique<VideoCapture>(pickDisplay);
-        if (const auto error = readFirstFrame(*capture, options, frame, pickDisplay); !error.isEmpty())
+        if (const auto error = readFirstFrame(*capture, options, frame, pickDisplay, beforeCapture); !error.isEmpty())
             return failStartup(error);
     }
     const std::array<bool, 2> sources{
@@ -247,6 +292,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     auto firstFrame = videoFrame();
     if (firstFrame.isNull()) return failStartup("Capture region lies outside the source");
     VideoWriter writer;
+    if (cancelled()) return failStartup("Recording startup canceled");
     bool injected = false;
     const auto limit = synthetic ? qEnvironmentVariableIntValue("WPSRECORDER_TEST_DISK_LIMIT", &injected) : 0;
     if (const auto error = writer.open(options, injected ? limit : -1); !error.isEmpty()) return failStartup(error);

@@ -1,6 +1,7 @@
 #pragma once
 #include "options.h"
 #include <QtGui/QImage>
+#include <functional>
 #include <memory>
 
 namespace winrt::Windows::Graphics::Capture { struct GraphicsCaptureItem; }
@@ -10,7 +11,8 @@ class VideoCapture {
 public:
     explicit VideoCapture(bool interactive = false);
     ~VideoCapture();
-    QString openTarget(const RecordingOptions& options, bool picker);
+    QString openTarget(const RecordingOptions& options, bool picker,
+                       const std::function<QString()>& afterConsent = {});
     bool targetMinimized() const;
     bool targetClosed() const;
     QString openTestWindow(quintptr hwnd);

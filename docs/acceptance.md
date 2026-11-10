@@ -56,6 +56,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 强化 A 批先用合成录制复现 GUI 在授权前显示倒数。修正后先校验路径和参数，授权后由录制进程驱动倒数，界面支持取消和重试。Release 构建成功。专项覆盖 0、3、5 秒、倒数取消重试、授权取消与超时、同名文件和缺失目录。执行 `ctest --test-dir work/build-phase8 -C Release -R '^(phase4.gui_session|phase3.cli_contract|phase4.audio_timeline)$' --output-on-failure`，3/3 通过。见 `hardening-a-red.log`、`hardening-a-tests.log`。真机 GUI 复验留待强化完成后集中进行。
+
 - 环境沿用 MSVC 19.44、Qt 5.15.11 及 FFmpeg 依赖锁。Git 2.55.0.windows.5，CMake/CTest 3.28.1。Release 构建见 `work/runs/phase8/build-rechecked.log`。GUI 设置检查先因缺少测试入口失败，再以专用驱动通过真实框选、保存及重启读取，见 `settings-red.log` 和 `settings/gui-settings.json`。
 - `test_native_soak.py` 通过正式 CLI 捕获合成窗口和系统回环 600 秒。完整解码 18000 帧。120 次状态采样中工作集首尾为 153.29 和 160.36 MiB，峰值 162.49 MiB。按整机容量归一的 CPU 采样峰值为 4.10%。活动截图为 1920×1080。三组闪光至输出声音的偏差为 393.33、323.33、363.33 ms，脚本在 100 ms 候选线退出 1。闪光后异步调用播放 API，测试未独立测量设备的实际起音时间。下一次用已预热的播放端和可对照的设备时间戳测量输入标记。证据在 `native-123320/native-soak.json` 和 `native-123320/run.log`。
 - `test_native_region_mix.py` 使用正式 CLI `--record --pick-target --region 120,67,320,180 --duration 12 --res 320x180 --fps 30 --audio mix`。前两次未开录，分别为目标类型不符和选择超时。完成的一次输出 12.000 秒 H.264/AAC，360 帧全部解码，白角 360 帧，光标 117 帧，系统测试音峰值 0.24544。红绿标记和麦克风强度未通过，脚本退出 1。先修正夹具覆盖和测量条件，再复测这两项。采集内容未经合成标记确认，样片仅留在忽略的本地目录，不用于交付。原始指标在 `region-125016/native-region-mix.json`。

@@ -284,7 +284,7 @@ struct VideoCapture::Impl {
         }
     }
 
-    QString openWithPicker(HWND window) {
+    QString openWithPicker(HWND window, const std::function<QString()>& afterConsent) {
         targetWindow = window;
         using winrt::Windows::Foundation::AsyncStatus;
         try {
@@ -355,6 +355,11 @@ struct VideoCapture::Impl {
                 return "Choose the entire primary display in the Windows picker";
             }
             owner.close();
+            if (afterConsent) {
+                if (const auto error = afterConsent(); !error.isEmpty()) return error;
+            }
+            if (window && (!IsWindow(window) || IsIconic(window)))
+                return "Restore the selected window before capture";
             DwmFlush();
             return startCapture(true);
         } catch (const hresult_error& error) {
@@ -416,12 +421,13 @@ struct VideoCapture::Impl {
 VideoCapture::VideoCapture(bool interactive) : impl_(std::make_unique<Impl>(interactive)) {}
 VideoCapture::~VideoCapture() = default;
 
-QString VideoCapture::openTarget(const RecordingOptions& options, bool picker) {
+QString VideoCapture::openTarget(const RecordingOptions& options, bool picker,
+                                 const std::function<QString()>& afterConsent) {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HWND window = reinterpret_cast<HWND>(options.windowId);
     if (options.target == "window" && (!IsWindow(window) || IsIconic(window)))
         return "Restore the selected window before capture";
-    if (picker) return impl_->openWithPicker(window);
+    if (picker) return impl_->openWithPicker(window, afterConsent);
     return impl_->open(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), window, options.target == "display");
 }
 
