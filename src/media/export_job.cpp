@@ -113,9 +113,9 @@ QString exportMedia(const QList<EditClip>& clips, const QString& output) {
         return pending ? writer.writeAudio(pcm.data(), pending) : QString();
     };
     const auto error = render();
-    const auto trailer = writer.finish();
+    const auto trailer = writer.finish(error.isEmpty());
     if (!error.isEmpty() || !trailer.isEmpty())
-        return (error.isEmpty() ? trailer : error) + "; output may be incomplete: " + output;
+        return (error.isEmpty() ? trailer : error) + "; inspect the partial file: " + partialOutputPath(output);
     return {};
 }
 }

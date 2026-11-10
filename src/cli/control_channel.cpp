@@ -6,6 +6,7 @@
 #include "recording/audio_mixer.h"
 #include "recording/session.h"
 #include "recording/video_capture.h"
+#include "support/output_file.h"
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDeadlineTimer>
 #include <QtCore/QElapsedTimer>
@@ -228,6 +229,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     };
     const bool hasAudio = sources[0] || sources[1];
     const QByteArray testAudio = synthetic ? qgetenv("WPSRECORDER_TEST_AUDIO") : QByteArray();
+    if (hasAudio && testAudio == "device-busy") return failStartup("Audio device busy (test input)");
     std::array<std::unique_ptr<AudioCapture>, 2> inputs;
     if (!synthetic) {
         for (int i = 0; i < int(inputs.size()); ++i) {
@@ -245,8 +247,13 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     auto firstFrame = videoFrame();
     if (firstFrame.isNull()) return failStartup("Capture region lies outside the source");
     VideoWriter writer;
-    if (const auto error = writer.open(options); !error.isEmpty()) return failStartup(error);
-    if (const auto error = writer.write(firstFrame); !error.isEmpty()) return failStartup(error + "; output may be incomplete");
+    bool injected = false;
+    const auto limit = synthetic ? qEnvironmentVariableIntValue("WPSRECORDER_TEST_DISK_LIMIT", &injected) : 0;
+    if (const auto error = writer.open(options, injected ? limit : -1); !error.isEmpty()) return failStartup(error);
+    if (const auto error = writer.write(firstFrame); !error.isEmpty()) {
+        writer.finish(false);
+        return failStartup(error + "; inspect the partial file: " + partialOutputPath(options.output));
+    }
     firstFrame = {};
     qint64 spanStartNs = monotonicNanos();
     qint64 spanMediaNs = 0;
@@ -320,13 +327,13 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         session.requestStop(now);
         const auto audioError = writeAudio(true);
         if (error.isEmpty()) error = audioError;
-        const QString trailer = writer.finish();
+        const QString trailer = writer.finish(error.isEmpty());
         if (error.isEmpty()) error = trailer;
         for (auto& input : inputs) input.reset();
         capture.reset();
         if (error.isEmpty()) session.completeCleanup();
         else {
-            error += "; output may be incomplete";
+            error += "; inspect the partial file: " + partialOutputPath(options.output);
             session.fail(error);
             QTextStream(stderr) << error << Qt::endl;
         }
@@ -409,6 +416,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         schedule();
     });
 
+    const bool stallStatus = synthetic && qEnvironmentVariableIsSet("WPSRECORDER_TEST_STALL_STATUS");
     QObject::connect(&server, &QLocalServer::newConnection, &server, [&] {
         while (auto* peer = server.nextPendingConnection()) {
             if (!isCurrentSessionClient(*peer)) {
@@ -418,10 +426,11 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
             }
             peer->setReadBufferSize(messageLimit);
             QObject::connect(peer, &QLocalSocket::disconnected, peer, &QObject::deleteLater);
-            QTimer::singleShot(2000, peer, &QLocalSocket::abort);
+            QTimer::singleShot(stallStatus ? 12000 : 2000, peer, &QLocalSocket::abort);
             const auto handle = [&, peer] {
                 if (!peer->canReadLine()) return;
                 const auto command = peer->readLine();
+                if (stallStatus && command == "status\n") return;
                 QJsonObject reply;
                 if (command == "stop\n" && session.snapshot().recordingStarted) {
                     reply = finish({});
@@ -477,7 +486,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     });
     if (startup.isOpen()) {
         if (!send(startup, R"({"ready":true})")) {
-            writer.finish();
+            writer.finish(false);
             return 1;
         }
         startup.disconnectFromServer();

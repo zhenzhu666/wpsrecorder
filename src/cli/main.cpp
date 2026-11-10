@@ -25,7 +25,10 @@ int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
 #ifdef WPSRECORDER_TEST_CLI
     constexpr bool synthetic = true;
-    app.setApplicationName("wpsrecorder-phase3-test");
+    const QString nameSpace = qEnvironmentVariable("WPSRECORDER_TEST_NAMESPACE");
+    if (!nameSpace.isEmpty() && !QRegularExpression("^[A-Za-z0-9-]{1,32}$").match(nameSpace).hasMatch())
+        return error("Invalid test namespace");
+    app.setApplicationName("wpsrecorder-phase3-test" + (nameSpace.isEmpty() ? QString() : "-" + nameSpace));
 #else
     constexpr bool synthetic = false;
     app.setApplicationName("wpsrecorder");

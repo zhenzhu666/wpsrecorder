@@ -14,10 +14,10 @@ public:
     ~VideoWriter();
     VideoWriter(const VideoWriter&) = delete;
     VideoWriter& operator=(const VideoWriter&) = delete;
-    QString open(const RecordingOptions& options);
+    QString open(const RecordingOptions& options, qint64 testWriteLimit = -1);
     QString write(const QImage& image);
     QString writeAudio(const float* samples, int frames);
-    QString finish();
+    QString finish(bool publish = true);
     int audioFrameSize() const { return audioBlockSize_; }
     qint64 framesWritten() const { return framesWritten_; }
 private:

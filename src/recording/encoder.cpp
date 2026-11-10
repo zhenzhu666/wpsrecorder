@@ -18,7 +18,7 @@ VideoWriter::~VideoWriter() {
     avcodec_free_context(&audioCodec_);
 }
 
-QString VideoWriter::open(const RecordingOptions& options) {
+QString VideoWriter::open(const RecordingOptions& options, qint64 testWriteLimit) {
     const auto* profile = formatProfile(options.container);
     if (!profile) return "Unknown output format";
     if (profile->video == AV_CODEC_ID_NONE) {
@@ -35,7 +35,7 @@ QString VideoWriter::open(const RecordingOptions& options) {
     if (options.audio != "none") {
         if (const auto error = openAudio(profile->audio); !error.isEmpty()) return error;
     }
-    return muxer_.open(options.output, profile->muxer, codec_, audioCodec_);
+    return muxer_.open(options.output, profile->muxer, codec_, audioCodec_, testWriteLimit);
 }
 
 QString VideoWriter::openVideo(const RecordingOptions& options, AVCodecID id) {
@@ -148,10 +148,10 @@ QString VideoWriter::encode(AVCodecContext* codec, AVFrame* frame, bool audio) {
     }
 }
 
-QString VideoWriter::finish() {
+QString VideoWriter::finish(bool publish) {
     const QString video = codec_ ? encode(codec_, nullptr, false) : QString();
     const QString audio = audioCodec_ ? encode(audioCodec_, nullptr, true) : QString();
-    const QString trailer = muxer_.finish();
+    const QString trailer = muxer_.finish(publish && video.isEmpty() && audio.isEmpty());
     if (!video.isEmpty()) return video;
     return audio.isEmpty() ? trailer : audio;
 }

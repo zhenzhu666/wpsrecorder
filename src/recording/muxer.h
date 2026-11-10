@@ -17,10 +17,15 @@ public:
     MediaMuxer(const MediaMuxer&) = delete;
     MediaMuxer& operator=(const MediaMuxer&) = delete;
     QString open(const QString& path, const char* container, const AVCodecContext* video,
-                 const AVCodecContext* audio);
+                 const AVCodecContext* audio, qint64 testWriteLimit);
     QString write(AVPacket* packet, AVRational timeBase, bool audio = false);
-    QString finish();
+    QString finish(bool publish);
 private:
+    static int writeFile(void* opaque, const uint8_t* bytes, int size);
+    static int64_t seekFile(void* opaque, int64_t offset, int whence);
+    QString destination_;
+    qint64 testWriteRemaining_ = -1;
+    int64_t nextFlushSecond_ = 1;
     AVFormatContext* format_ = nullptr;
     AVIOContext* io_ = nullptr;
     AVStream* video_ = nullptr;

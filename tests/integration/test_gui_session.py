@@ -24,12 +24,20 @@ def main():
         return subprocess.run([str(args.cli), *command], capture_output=True, text=True, timeout=12)
 
     with tempfile.TemporaryDirectory(dir=args.evidence) as scratch:
-        for mode in ('stop', 'keep', 'crash'):
+        for mode in ('stop', 'keep', 'crash', 'failure'):
             output = Path(scratch) / f'{mode}.mp4'
-            gui = subprocess.Popen([str(args.gui), '--smoke', mode, str(output)], env=env,
+            mode_env = dict(env, WPSRECORDER_TEST_AUDIO='device-lost') if mode == 'failure' else env
+            gui = subprocess.Popen([str(args.gui), '--smoke', mode, str(output)], env=mode_env,
                                    stdout=subprocess.PIPE, text=True)
             try:
                 assert gui.stdout.readline().strip() == 'gui_ready'
+                if mode == 'failure':
+                    assert gui.wait(timeout=10) == 0
+                    assert gui.stdout.readline().strip() == 'gui_partial_retained'
+                    partial = output.with_suffix('.mp4.part')
+                    assert not output.exists() and probe(args.ffmpeg / 'bin', partial)['streams']
+                    result[mode] = dict(partial_reported=True)
+                    continue
                 if mode == 'stop':
                     assert gui.stdout.readline().strip() == 'gui_output_ready'
                     assert gui.wait(timeout=10) == 0

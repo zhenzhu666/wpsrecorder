@@ -3,14 +3,17 @@
 #include <limits>
 
 namespace wpsrecorder {
-namespace {
-int writeFile(void* opaque, const uint8_t* bytes, int size) {
-    auto& file = *static_cast<QFile*>(opaque);
-    return file.write(reinterpret_cast<const char*>(bytes), size) == size ? size : AVERROR(EIO);
+int MediaMuxer::writeFile(void* opaque, const uint8_t* bytes, int size) {
+    auto& muxer = *static_cast<MediaMuxer*>(opaque);
+    if (muxer.testWriteRemaining_ >= 0) {
+        if (size > muxer.testWriteRemaining_) return AVERROR(ENOSPC);
+        muxer.testWriteRemaining_ -= size;
+    }
+    return muxer.file_->write(reinterpret_cast<const char*>(bytes), size) == size ? size : AVERROR(EIO);
 }
 
-int64_t seekFile(void* opaque, int64_t offset, int whence) {
-    auto& file = *static_cast<QFile*>(opaque);
+int64_t MediaMuxer::seekFile(void* opaque, int64_t offset, int whence) {
+    auto& file = *static_cast<MediaMuxer*>(opaque)->file_;
     whence &= ~AVSEEK_FORCE;
     if (whence == AVSEEK_SIZE) return file.size();
     int64_t base = 0;
@@ -20,7 +23,6 @@ int64_t seekFile(void* opaque, int64_t offset, int whence) {
     if (base < 0 || offset < -base || offset > std::numeric_limits<int64_t>::max() - base)
         return AVERROR(EINVAL);
     return file.seek(base + offset) ? file.pos() : AVERROR(EIO);
-}
 }
 
 QString ffmpegError(const char* operation, int result) {
@@ -38,7 +40,9 @@ MediaMuxer::~MediaMuxer() {
 }
 
 QString MediaMuxer::open(const QString& path, const char* container, const AVCodecContext* video,
-                         const AVCodecContext* audio) {
+                         const AVCodecContext* audio, qint64 testWriteLimit) {
+    destination_ = path;
+    testWriteRemaining_ = testWriteLimit;
     int result = avformat_alloc_output_context2(&format_, nullptr, container, nullptr);
     if (result < 0) return ffmpegError("Create media muxer", result);
     const auto addStream = [&](const AVCodecContext& codec, AVStream*& stream) {
@@ -59,16 +63,16 @@ QString MediaMuxer::open(const QString& path, const char* container, const AVCod
     constexpr int bufferSize = 32 * 1024;
     auto buffer = static_cast<uint8_t*>(av_malloc(bufferSize));
     if (!buffer) return "Cannot allocate media I/O buffer";
-    io_ = avio_alloc_context(buffer, bufferSize, 1, nullptr, nullptr, writeFile, seekFile);
+    io_ = avio_alloc_context(buffer, bufferSize, 1, this, nullptr, writeFile, seekFile);
     if (!io_) {
         av_free(buffer);
         return "Cannot allocate media I/O context";
     }
     QString error;
-    file_ = createOutputFile(path, error);
-    if (!file_) return error;
-    // Keep the exclusive QFile open from creation through the trailer.
-    io_->opaque = file_.get();
+    const QString partial = partialOutputPath(path);
+    file_ = createOutputFile(partial, error);
+    if (!file_) return "Cannot open partial file " + partial + ": " + error;
+    // Keep the exclusive partial file open from creation through the trailer.
     format_->pb = io_;
     format_->flags |= AVFMT_FLAG_CUSTOM_IO;
     result = avformat_write_header(format_, nullptr);
@@ -81,18 +85,26 @@ QString MediaMuxer::write(AVPacket* packet, AVRational timeBase, bool audio) {
     const auto* stream = audio ? audio_ : video_;
     av_packet_rescale_ts(packet, timeBase, stream->time_base);
     packet->stream_index = stream->index;
+    const auto timestamp = packet->dts;
     const int result = av_interleaved_write_frame(format_, packet);
     if (result < 0) return ffmpegError("Write media packet", result);
+    if (!audio && timestamp != AV_NOPTS_VALUE &&
+        av_compare_ts(timestamp, stream->time_base, nextFlushSecond_, AVRational{1, 1}) >= 0) {
+        ++nextFlushSecond_;
+        avio_flush(io_);
+        if (!file_->flush()) return file_->errorString();
+    }
     return io_->error < 0 ? ffmpegError("Write media file", io_->error) : QString();
 }
 
-QString MediaMuxer::finish() {
+QString MediaMuxer::finish(bool publish) {
     const int result = av_write_trailer(format_);
     avio_flush(io_);
     if (result < 0) return ffmpegError("Write media trailer", result);
     if (io_->error < 0) return ffmpegError("Flush media output", io_->error);
     if (!file_->flush()) return file_->errorString();
     file_->close();
-    return file_->error() == QFileDevice::NoError ? QString() : file_->errorString();
+    if (file_->error() != QFileDevice::NoError) return file_->errorString();
+    return publish ? publishOutputFile(*file_, destination_) : QString();
 }
 }

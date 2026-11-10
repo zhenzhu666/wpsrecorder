@@ -93,6 +93,40 @@ endfunction()
 add_recorder_gui(wpsrecorder WIN32)
 add_dependencies(wpsrecorder wpsrecorder_cli)
 
+# Stage a portable Windows runtime in a new project-local installation directory.
+file(REAL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../work" project_work)
+install(CODE "
+    set(project_work \"${project_work}\")
+    get_filename_component(stage_parent \"\${CMAKE_INSTALL_PREFIX}\" DIRECTORY)
+    file(REAL_PATH \"\${stage_parent}\" stage_parent)
+    cmake_path(IS_PREFIX project_work \"\${stage_parent}\" NORMALIZE inside_work)
+    if(NOT inside_work OR NOT IS_DIRECTORY \"\${stage_parent}\" OR
+       EXISTS \"\${CMAKE_INSTALL_PREFIX}\" OR IS_SYMLINK \"\${CMAKE_INSTALL_PREFIX}\" OR
+       NOT \"\$ENV{DESTDIR}\" STREQUAL \"\")
+        message(FATAL_ERROR \"Choose a new installation directory under project/work\")
+    endif()
+" COMPONENT Runtime)
+install(TARGETS wpsrecorder wpsrecorder_cli RUNTIME DESTINATION bin COMPONENT Runtime)
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+include(InstallRequiredSystemLibraries)
+if(NOT CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
+    message(FATAL_ERROR "Install the Visual C++ x64 redistributable build component to stage the runtime")
+endif()
+install(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION bin COMPONENT Runtime)
+install(FILES "${FFMPEG_ROOT}/LICENSE.txt" DESTINATION licenses RENAME FFmpeg-LICENSE.txt COMPONENT Runtime)
+install(FILES "${VCPKG_INSTALLED_ROOT}/share/qt5-base/copyright" DESTINATION licenses RENAME Qt-base-copyright.txt COMPONENT Runtime)
+install(FILES "${VCPKG_INSTALLED_ROOT}/share/qt5-multimedia/copyright" DESTINATION licenses RENAME Qt-multimedia-copyright.txt COMPONENT Runtime)
+install(CODE "
+    foreach(binary wpsrecorder.exe wpsrecorder_cli.exe)
+        execute_process(COMMAND \"${Python3_EXECUTABLE}\" -B
+            \"${CMAKE_CURRENT_SOURCE_DIR}/../tools/phase1/prepare_runtime.py\"
+            --binary \"\${CMAKE_INSTALL_PREFIX}/bin/\${binary}\"
+            --dumpbin \"${DUMPBIN_EXECUTABLE}\"
+            --qt-prefix \"${VCPKG_INSTALLED_ROOT}\" --ffmpeg-root \"${FFMPEG_ROOT}\"
+            COMMAND_ERROR_IS_FATAL ANY)
+    endforeach()
+" COMPONENT Runtime)
+
 include(CTest)
 if(BUILD_TESTING)
     add_recorder_cli(cli_test_driver)

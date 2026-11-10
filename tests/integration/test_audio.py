@@ -85,7 +85,8 @@ def main():
         failed = call('--record', '--duration', '2', '--audio', 'mix', '--output', output, *video,
                       mode='device-lost', success=False)
         assert 'audio device lost' in failed.stderr.lower(), failed
-        assert probe(ff, output)['streams'], 'Failed session should still seal its partial file'
+        assert not output.exists() and probe(ff, output.with_suffix('.mp4.part'))['streams'], (
+            'Failed session should still seal its partial file')
         output = scratch / 'mix.mp4'
 
         def status():
@@ -105,11 +106,12 @@ def main():
                                     cwd=scratch, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
             time.sleep(1)
-            assert not output.exists(), 'Countdown must finish before opening the output'
+            part = output.with_suffix('.mp4.part')
+            assert not output.exists() and not part.exists(), 'Countdown must finish before opening the output'
             ready_by = time.monotonic() + 5
-            while not output.exists() and recorder.poll() is None and time.monotonic() < ready_by:
+            while not part.exists() and recorder.poll() is None and time.monotonic() < ready_by:
                 time.sleep(0.03)
-            assert output.exists(), 'Timed recorder did not start after countdown'
+            assert part.exists() and not output.exists(), 'Timed recorder did not start after countdown'
             wait_active(5)
             assert time.monotonic() - started >= 7.9
             call('--pause')

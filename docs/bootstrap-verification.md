@@ -395,3 +395,13 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 独立审查补测了三处边界。AVI 在 83.333 FPS 原报 MPEG-4 时间基超限，限定该编码器的有理数上限后完整解码通过。过短中间片段原来成功但丢画面，现在在创建文件前拒绝。44.1 kHz 转 48 kHz 的 0.25 秒 WAV 末尾原填零，排空重采样缓冲后 12000 个样本完整且末尾仍有原信号。手动暂停或定位会丢弃旧音频缓冲，正常播放到末尾会等待已送入设备的 PCM。相关失败证据见 `fractional-red.log`、`short-edit-red.log`、`resample-red.log` 与 `audio-output-red.log`。 [FFmpeg 编解码缓冲说明](https://ffmpeg.org/doxygen/trunk/avcodec_8h_source.html)
 - 全量回归复跑曾在 10 秒暂停用例偶发写出第 151 帧。定时写帧前加入截止边界检查后，旧用例精确通过 10.000 秒与 150 帧。最后执行 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure`，Phase 6 专项 3/3、全量 12/13，退出 8 的唯一失败仍是本机程序式 WGC `0x80070005`。证据为 `ctest-verified.log`、`build-timed.log`、`ctest-release.log`。中文和空格路径另存通过，完整解码 9 帧，源哈希不变，见 `unicode.log`。
 - 所有媒体是合成素材。本轮验证正常收尾、参数拒绝与源文件保护。逐格式强制中断恢复属于 T023，未实测。倍速会随采样速度改变音调。Phase 6 用户验收待确认。
+
+## Phase 7 异常稳定性与基础交付
+
+- 2026-11-10，从 `4295cf5` 开始 T022–T027，用户已明确验收 Phase 6。沿用 Windows 26H2 26300.9711、MSVC 19.44、Qt 5.15.11、CMake 3.28.1 及项目 FFmpeg 锁定版本。先跑失败用例，旧版在封装完成前暴露成品名。随后写入同目录独占 `.part`，正常收尾后无覆盖发布。先跑安装命令时也复现缺少安装树。见 `failures-red.log`、`install-red.log`。
+- 设备占用、设备丢失、受控 AVIO 写失败、只读同名和路径冲突均返回非零。启动竞争只允许一个后台。迟到的同名文件保持原样，受控失败的已收尾部分文件可解码。GUI 客户端被终止后 CLI 可接管，后台自行失败时 GUI 显示部分文件位置。状态请求的受控超时为 10.13 秒，停止命令仍可收尾。255 个 UTF-16 单元文件名通过。证据见 `failures/failures.json`、`work/runs/phase4/gui/gui.json`。实机设备占用与磁盘真实写满用故障注入代表。
+- 强制中断四种格式后，成品名均未出现，原 `.part` 被保留，CLI 回到空闲并能录制新文件。对本轮 AVI 和 FLV 重封装分别救出 18 帧和 13 帧视频。MP4、MOV 缺少正常收尾信息，本轮用 FFmpeg 直接重封装未恢复。操作见 [恢复说明](build-phase7.md#恢复录制或导出的部分文件)。
+- `test_soak.py` 用独立测试会话录制 1080p30 合成双音和三色画面。墙钟 601.259 秒，视频 600.000 秒、18000 帧，音频完整解码。最长同色 5 帧，118 次状态采样持续推进，最大间隔 5.292 秒。工作集首尾从 64.07 增至 67.55 MiB，峰值 67.82 MiB。按整机容量归一的累计 CPU 采样峰值为 0.96%。未测得需要增加队列的瓶颈。最终版 20 次启停均回到空闲，1–5 帧成品均可解码。见 `soak/soak.json`、`cycles-release/cycles.json`。长测输入为缩放到 1080p 的合成画面，真实高负载桌面未长测。
+- `cmake --install work/build-phase3-clean --config Release --component Runtime --prefix <项目内新目录>` 生成 `bin/`。ZIP 含 `exe_cli/` 两个正式 EXE、Qt/FFmpeg、VC 运行库、许可和样片，共 45 条目，CRC 和内容哈希通过。已存在的空安装路径在复核版被拒。重新解压后仅以 Windows 系统 PATH 启动正式 GUI、查询 CLI 版本与状态，配套驱动使用同一套部署依赖完成四格式合成录制、内置播放及 9 帧 GUI 裁剪。证据见 `install-release.log`、`delivery-release.log`、`package-release/package-smoke.json`。未在独立干净 Windows 复跑。 [CMake 运行库安装](https://cmake.org/cmake/help/latest/module/InstallRequiredSystemLibraries.html)
+- 用户通过 Windows 选择器确认项目纯色窗口，正式 CLI 实录 6.000 秒，完整解码 90 帧，红 46 帧、绿 44 帧。样片、哈希和许可随 `work/delivery/wpsrecorder-basic-0.0.1-win-x64.zip` 放置，实录证据在 `sample-121427/`。
+- Release 最终构建退出 0。执行 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure`，全量 13/14，唯一失败仍是本机程序式 WGC `0x80070005`。见 `build-release.log` 和 `ctest-release.log`。Phase 7 用户验收待确认。

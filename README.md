@@ -2,7 +2,7 @@
 
 金山企业课个人大作业：Windows 桌面录屏、声音录制、预览剪辑、字幕及离线旁白。
 
-**Phase 5 已验收。Phase 6 增加五格式、内置播放与剪辑，待用户验收。**
+**Phase 6 已验收。Phase 7 完成异常处理、稳定性和基础分发验证，待用户验收。**
 基础 MVP 为完整 B1-B6；全部六项进阶都在交付范围。输出支持 MP4、MOV、AVI、FLV，
 WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿的本地语音合成，模型随交付准备。
 
@@ -19,7 +19,7 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 | 要做什么测试、现在是否运行 | [验收与需求映射](docs/acceptance.md) |
 | 后续实施任务 | [任务清单](specs/001-recording-mvp/tasks.md) |
 | 环境、初始化命令与检查结果 | [初始化验证报告](docs/bootstrap-verification.md) |
-| 当前 Phase 6 构建与复核命令 | [阶段构建入口](docs/build-phase6.md) |
+| 当前 Phase 7 构建、分发与恢复 | [阶段构建入口](docs/build-phase7.md) |
 | Phase 1历史构建与复核 | [已验收阶段入口](docs/build-phase1.md) |
 | 本地依赖版本、来源与哈希 | [依赖锁](docs/dependencies.lock.json) |
 | 续作、未来运行检查、恢复入口 | [复用与运行入口](specs/001-recording-mvp/quickstart.md) |
@@ -34,5 +34,5 @@ MVP 验证后才交接 OpenSpec；当前未初始化 OpenSpec，也没有冻结 
 最终源码工程和构建文件位于 src/，文档位于 docs/；根 ReadMe 大小写差异在 Windows 上不重复创建。
 GUI 必须名为 wpsrecorder.exe，CLI 必须名为 wpsrecorder_cli.exe。
 内部运行/评测目录 bin/ 及交付 ZIP 的 exe_cli/ 均为产物，不进入源码 Git。
-ZIP 另含 sample/ 下至少一段不超过三分钟的真实录制样片；真实样片录制要在授权后安排。
+本地基础 ZIP 含运行库与经用户授权的 6 秒纯色窗口实录，详见 [安装与分发](docs/packaging.md)。
 截止日期按课程文件为 12 月 12 日；本项目按 2026 年课程规划，不代表已核实学校提交系统。

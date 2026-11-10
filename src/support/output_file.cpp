@@ -1,7 +1,9 @@
 #include "output_file.h"
 #include <QtCore/QDir>
+#include <QtCore/QCryptographicHash>
 #include <QtCore/QFileInfo>
 #include <QtCore/QRegularExpression>
+#include <windows.h>
 
 namespace wpsrecorder {
 QString validateOutputPath(const QString& path) {
@@ -32,5 +34,26 @@ std::unique_ptr<QFile> createOutputFile(const QString& path, QString& error) {
         return {};
     }
     return file;
+}
+
+QString partialOutputPath(const QString& destination) {
+    const QFileInfo info(destination);
+    if (info.fileName().size() <= 250) return destination + ".part";
+    const auto digest = QCryptographicHash::hash(info.fileName().toCaseFolded().toUtf8(),
+                                                QCryptographicHash::Sha256).toHex();
+    return info.dir().filePath(".wpsrecorder-" + QString::fromLatin1(digest) + ".part");
+}
+
+QString publishOutputFile(QFile& part, const QString& destination) {
+    const auto nativePath = [](const QString& path) {
+        const auto native = QDir::toNativeSeparators(QDir::cleanPath(path));
+        return (native.startsWith("\\\\") ? "\\\\?\\UNC\\" + native.mid(2) : "\\\\?\\" + native).toStdWString();
+    };
+    const auto path = nativePath(part.fileName());
+    const auto final = nativePath(destination);
+    if (MoveFileExW(path.c_str(), final.c_str(), MOVEFILE_WRITE_THROUGH)) return {};
+    const auto error = GetLastError();
+    return QString("Cannot publish the final file (Windows error %1); partial kept at %2")
+        .arg(error).arg(part.fileName());
 }
 }

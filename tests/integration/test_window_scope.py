@@ -59,9 +59,10 @@ def main():
                                          '--res', '320x240', '--fps', '15', '--audio', 'none'],
                                         stdout=log, stderr=log)
             until = time.monotonic() + 100
-            while not output.exists() and recorder.poll() is None and time.monotonic() < until:
+            part = output.with_suffix('.mp4.part')
+            while not part.exists() and recorder.poll() is None and time.monotonic() < until:
                 time.sleep(0.1)
-            assert output.exists(), 'WGC did not start; see cli.log'
+            assert part.exists() and not output.exists(), 'WGC did not start; see cli.log'
             original = wait_for(lambda state: state.get('frames_written', 0) >= 8)
             assert WIN.SetWindowPos(hwnd, None, 210, 140, 460, 210, 0x14), ctypes.WinError()
             resized = wait_for(lambda state: state.get('frames_written', 0) >= original['frames_written'] + 12)

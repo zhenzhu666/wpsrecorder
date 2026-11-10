@@ -93,18 +93,20 @@ Phase 5 完成 T014–T016 代表性技术验证。真实窗口选择器录制�
 - [x] T020 [US4] 在 tests/unit/edit_ranges_test.cpp、tests/integration/test_editing.py 写[2,8)裁剪、[0,5)/[5,10)拆分、逆序合并、混参数/缺音轨/非法区间测试，确认失败。
 - [x] T021 [US4] 在 src/media/editor.cpp、src/media/export_job.cpp 实现区间验证、时间归零、参数规范化与另存，在 src/gui/editor_widget.cpp 接入操作，通过T020及播放器回归。
 
-Phase 6 代表性验证覆盖四视频录制、五格式导出、内置播放器和三种剪辑。原始证据在 work/runs/formats/ 和 work/runs/phase6/，用户验收待确认。
+Phase 6 代表性验证覆盖四视频录制、五格式导出、内置播放器和三种剪辑。原始证据在 work/runs/formats/ 和 work/runs/phase6/，用户已确认 Phase 6 验收通过。
 
 ## Phase 7: User Story 5 - 稳定、安装与基础交付 (P1)
 
 独立检查：AC-10..14，完整B1-B6回归。
 
-- [ ] T022 [US5] 在 tests/integration/test_failures.py 写同名/只读/磁盘写失败、设备占用、并发开始、通信超时、GUI崩溃后接管及残留标记测试，先确认失败。
-- [ ] T023 [US5] 在 src/support/output_file.cpp、src/cli/control_channel.cpp、src/recording/session.cpp 修复失败清理和可恢复收尾，运行T022及逐格式中断矩阵，保护原始输入。
-- [ ] T024 [US5] 在 tests/acceptance/soak.md 固定1080p30至少600秒和20次启停检查，先记录当前证据缺口；测量帧标记、冻结、CPU/RAM趋势并在 docs/acceptance.md 冻结有依据的门槛。
-- [ ] T025 [US5] 在 src/recording/queue.h 及实际瓶颈所属文件实施测量证明必要的有界队列/性能修复，重复T024；不为未来预写GPU层。
-- [ ] T026 [US5] 在 tests/acceptance/package.md 先写干净系统安装与四格式操作步骤；在 src/CMakeLists.txt 和 docs/packaging.md 准备本地部署依赖及安装器说明，完成R8a基础部分，不以进阶模型阻塞MVP，不修改全局PATH。
-- [ ] T027 [US5] 在 tests/acceptance/delivery.md 检查src/docs/README、bin和delivery/exe_cli命名、模型/二进制/样片不入Git；授权真实采集后生成<=180秒sample，记录实际结果。
+- [x] T022 [US5] 在 tests/integration/test_failures.py 写同名/只读/磁盘写失败、设备占用、并发开始、通信超时、GUI崩溃后接管及残留标记测试，先确认失败。
+- [x] T023 [US5] 在 src/support/output_file.cpp、src/cli/control_channel.cpp、src/recording/session.cpp 修复失败清理和可恢复收尾，运行T022及逐格式中断矩阵，保护原始输入。
+- [x] T024 [US5] 在 tests/acceptance/soak.md 固定1080p30至少600秒和20次启停检查，先记录当前证据缺口；测量帧标记、冻结、CPU/RAM趋势并在 docs/acceptance.md 冻结有依据的门槛。
+- [x] T025 [US5] 在 src/recording/queue.h 及实际瓶颈所属文件实施测量证明必要的有界队列/性能修复，重复T024；不为未来预写GPU层。
+- [x] T026 [US5] 在 tests/acceptance/package.md 先写干净系统安装与四格式操作步骤；在 src/CMakeLists.txt 和 docs/packaging.md 准备本地部署依赖及安装器说明，完成R8a基础部分，不以进阶模型阻塞MVP，不修改全局PATH。
+- [x] T027 [US5] 在 tests/acceptance/delivery.md 检查src/docs/README、bin和delivery/exe_cli命名、模型/二进制/样片不入Git；授权真实采集后生成<=180秒sample，记录实际结果。
+
+Phase 7 已完成 T022–T027 的代表性验证。测量未显示需要增加有界队列，未引入队列。安装使用本机干净 PATH，独立干净 Windows 的 R8a 外部复测待安排。用户验收待确认。
 
 ## Phase 8: MVP 交接闸门
 

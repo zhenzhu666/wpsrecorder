@@ -111,3 +111,9 @@ add_test(NAME phase6.playback
         "${CMAKE_SOURCE_DIR}/../work/runs/formats"
         "${CMAKE_SOURCE_DIR}/../work/runs/phase6/playback.json")
 set_tests_properties(phase6.playback PROPERTIES TIMEOUT 45 FIXTURES_REQUIRED phase6_media)
+
+add_test(NAME phase7.failures
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_failures.py"
+        "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase7/failures")
+set_tests_properties(phase7.failures PROPERTIES TIMEOUT 80)

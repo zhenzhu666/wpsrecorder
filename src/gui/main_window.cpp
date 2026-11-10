@@ -2,6 +2,7 @@
 #include "gui/region_selector.h"
 #include "gui/editor_widget.h"
 #include "support/settings.h"
+#include "support/output_file.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QProcess>
@@ -241,7 +242,23 @@ private:
                 return;
             }
             view_ = reply;
-            if (recording()) lastOutput_ = reply["output"].toString();
+            if (recording()) {
+                activeOutput_ = reply["output"].toString();
+            } else if (!activeOutput_.isEmpty()) {
+                const auto partial = partialOutputPath(activeOutput_);
+                if (QFileInfo::exists(activeOutput_) && !QFileInfo::exists(partial)) {
+                    lastOutput_ = activeOutput_;
+                } else {
+                    const bool retained = QFileInfo(partial).isFile();
+                    message_.setText(retained ? tr("Recording ended without a final file. Partial: %1").arg(partial)
+                                              : tr("Recording ended without a final file."));
+                    if (smoke_ == "failure") {
+                        if (retained) QTextStream(stdout) << "gui_partial_retained" << Qt::endl;
+                        QCoreApplication::exit(retained ? 0 : 1);
+                    }
+                }
+                activeOutput_.clear();
+            }
             showView();
             if (!smoke_.isEmpty() && recording() && !smokeReady_) {
                 smokeReady_ = true;
@@ -311,7 +328,8 @@ private:
             message_.setText(tr("Choose a video output path or set the default folder"));
             return;
         }
-        QStringList args{"--start", "--output", QDir::current().absoluteFilePath(path),
+        const auto output = QDir::current().absoluteFilePath(path);
+        QStringList args{"--start", "--output", output,
                          "--audio", audio_.currentData().toString(), "--countdown", countdown_.currentText()};
         if (synthetic) args << "--res" << "320x240" << "--fps" << "15";
         else args << "--res" << QString("%1x%2").arg(width_.value()).arg(height_.value())
@@ -321,11 +339,15 @@ private:
         state_.setText(tr("Starting recording..."));
         const auto recorder = recorder_;
         submit([args, recorder] { return launchWorker(args, recorder); },
-               [this](const QJsonObject& reply) { showErrorOrRefresh(reply); });
+               [this, output](const QJsonObject& reply) {
+                   if (reply["ready"].toBool()) activeOutput_ = output;
+                   showErrorOrRefresh(reply);
+               });
     }
 
     void stop(bool closeAfter) {
         submit([] { return requestWorker("stop"); }, [this, closeAfter](const QJsonObject& reply) {
+            activeOutput_.clear();
             if (reply.contains("error")) {
                 poll_.start();
                 showErrorOrRefresh(reply);
@@ -364,6 +386,7 @@ private:
     const QString smoke_;
     const QString recorder_;
     QString lastOutput_;
+    QString activeOutput_;
     bool busy_ = false;
     bool smokeReady_ = false;
     bool closeApproved_ = false;
