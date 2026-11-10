@@ -3,7 +3,7 @@
 - 日期：2026-11-10，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- **当前阶段** Phase 8 T028 闸门待补齐。本机区域、双路混音、十分钟校准同步及 GUI 设置复测已通过。独立 Windows 结果待回传。
+- **当前阶段** Phase 8 T028 闸门待补齐。用户已在本机确认录制、内置回放和剪辑导出可用。录制页 Browse 权限弹窗已修正，修复包待用户复验。独立 Windows 未验证。
 - Phase 8 补测入口见 [干净 Windows 验收](docs/build-phase8.md)，闸门状态与证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
 - Phase 6 复跑与证据见 [运行与验证](docs/build-phase6.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-6-五格式播放与剪辑)。原始证据在 work/runs/phase6/ 和 work/runs/formats/。
@@ -33,4 +33,4 @@
 - Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 核对独立 Windows 的 CLI、GUI 播放与导出证据。闸门通过后才执行 T029–T030。
+- **下一步** 用户用修复包复验录制页 Browse，然后核对 Phase 8 验收结论。闸门通过后才执行 T029–T030。

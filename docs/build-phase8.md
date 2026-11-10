@@ -11,6 +11,8 @@
 
 ## 本机补测
 
+用户复验录制页 **Browse…** 时，使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-browse-fix.zip`。打开新解压目录的 `exe_cli/wpsrecorder.exe`，在 **Video output** 旁点 **Browse…**，选择可写目录和一个新的 MP4 文件名。确认主窗口回填路径，再录制一个测试窗口并停止，核对生成文件能播放。此前本机用户已确认直接填路径录制、内置播放及剪辑导出可用。
+
 `tests/integration/test_native_soak.py` 通过已授权的 Windows 选择器录制专用合成窗口和系统回环，持续 600 秒。选择 **wpsrecorder Phase 8 synthetic stability window**，保持该窗口开启，暂停其他音频。脚本记录三个闪光和 880 Hz 测试音，保存活动截图，并将成片声画差减去同一 QPC 时钟下的参考声画差。闪光参考取绘制前和合成刷新后的时间范围，音频参考取独立 WASAPI 回环的起音样本。报告保留原始偏差、校准值和采样不确定性。 [WASAPI 时间戳说明](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudiocaptureclient-getbuffer) [DWM 刷新说明](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)
 
 `tests/integration/test_native_region_mix.py` 在专门清理、用户明确授权的单屏上短测。点击 **Choose the primary display**，从选择器左上角切换到 **共享你的屏幕** 并确认主显示器。红绿画面恢复后，用另一台设备靠近默认麦克风播放约三秒合成纯音。本机第六秒播放系统测试音。夹具在授权窗口关闭后覆盖主屏，并在录制期间抽查采集区域的合成颜色。

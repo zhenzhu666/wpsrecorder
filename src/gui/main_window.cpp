@@ -53,6 +53,9 @@ public:
         auto* path = new QHBoxLayout;
         path->addWidget(&output_);
         auto* browse = new QPushButton(tr("Browse..."), this);
+#ifdef WPSRECORDER_TEST_GUI
+        browse->setObjectName("browseVideoOutput");
+#endif
         path->addWidget(browse);
         form->addRow(tr("Video output"), path);
         auto* directory = new QHBoxLayout;
@@ -130,9 +133,10 @@ public:
         });
         connect(browse, &QPushButton::clicked, this, [this] {
             QString selected;
+            // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
             auto path = QFileDialog::getSaveFileName(this, tr("Video output"), output_.text(),
                 tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
-                QFileDialog::DontConfirmOverwrite);
+                QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
             if (!path.isEmpty()) {
                 if (QFileInfo(path).suffix().isEmpty()) path += selected.section("*", -1).section(')', 0, 0);
                 output_.setText(path);
@@ -158,6 +162,34 @@ public:
     }
 
 #ifdef WPSRECORDER_TEST_GUI
+    int verifyBrowse(const QString& output) {
+        bool usesQtDialog = false;
+        const auto choose = [&](bool cancel) {
+            QTimer::singleShot(0, this, [&, cancel] {
+                auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+                if (!dialog) return;
+                usesQtDialog = dialog->testOption(QFileDialog::DontUseNativeDialog);
+                if (cancel) {
+                    dialog->reject();
+                } else {
+                    dialog->selectFile(output);
+                    static_cast<QDialog*>(dialog)->accept();
+                }
+            });
+            findChild<QPushButton*>("browseVideoOutput")->click();
+        };
+        choose(false);
+        const auto expected = output + ".mp4";
+        if (!usesQtDialog || QDir::cleanPath(output_.text()) != expected || QFileInfo::exists(expected)) {
+            QTextStream(stderr) << "Browse failed: explicit Qt dialog=" << usesQtDialog
+                                << ", output path matches=" << (QDir::cleanPath(output_.text()) == expected)
+                                << ", file already created=" << QFileInfo::exists(expected) << Qt::endl;
+            return 1;
+        }
+        choose(true);
+        return usesQtDialog && QDir::cleanPath(output_.text()) == expected ? 0 : 1;
+    }
+
     int verifySettings(bool write) {
         const auto expectedDirectory = QFileInfo(settingsFile_).absolutePath();
         if (write) {
@@ -477,6 +509,10 @@ int main(int argc, char** argv) {
 #ifdef WPSRECORDER_TEST_GUI
     if (args.size() == 2 && args[1] == "--region-smoke") return regionSmoke();
     if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
+    if (args.size() == 3 && args[1] == "--browse-smoke") {
+        MainWindow window({}, {}, args[2] + ".ini");
+        return window.verifyBrowse(args[2]);
+    }
     if (args.size() == 4 && args[1] == "--settings-smoke" && (args[2] == "save" || args[2] == "reload")) {
         MainWindow window({}, {}, args[3]);
         return window.verifySettings(args[2] == "save");

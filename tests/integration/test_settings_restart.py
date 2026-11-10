@@ -19,6 +19,10 @@ def main():
                             env=dict(os.environ, QT_QPA_PLATFORM='offscreen'))
     assert region.returncode == 0, region
     with tempfile.TemporaryDirectory(dir=args.evidence) as scratch:
+        output = (Path(scratch) / '录屏验收').resolve().as_posix()
+        browse = subprocess.run([str(args.gui), '--browse-smoke', output], capture_output=True, timeout=6,
+                                env=dict(os.environ, QT_QPA_PLATFORM='offscreen'))
+        assert browse.returncode == 0, browse
         settings = Path(scratch) / 'settings.ini'
         for mode in ('save', 'reload'):
             result = subprocess.run([str(args.gui), '--settings-smoke', mode, str(settings.resolve())],
@@ -28,7 +32,7 @@ def main():
         data = settings.read_text(encoding='utf-8')
         assert 'resolution=@Size(1280 720)' in data and 'fps=24' in data
         assert 'audio=system' in data and 'countdown=5' in data
-        report = dict(region_drag=True, processes=2, width=1280, height=720, fps=24, audio='system',
+        report = dict(region_drag=True, browse_output=True, processes=2, width=1280, height=720, fps=24, audio='system',
                       countdown=5, settings_sha256=sha(settings))
     (args.evidence / 'gui-settings.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report))

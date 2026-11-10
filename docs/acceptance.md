@@ -63,6 +63,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 - 覆盖修正仅涉及短测夹具及其运行脚本。使用 `capture_probe.exe --fixture-display-check` 验证模拟授权窗口关闭后的实际窗口层级，修正后退出 0。真实授权的一次录制因窗口命中检查提前停止，已解码的 12 帧仍具有预期白角和红绿标记。脚本改为在运行中核验合成颜色。随后 `region-fixed-131559/native-region-mix.json` 记录完整 360 帧、红 177 帧、绿 183 帧、光标 116 帧及回环音峰值 0.24634。敲击输入峰值 0.00025，未达到 0.006 阈值。
 - 用户用另一台设备在默认麦克风附近播放合成纯音。正式 CLI 输出 320×180 的 12 秒 MP4，360 帧完整解码，白角 359 帧、红 178 帧、绿 182 帧、光标 117 帧。本机播放系统测试音前，麦克风窗口峰值 0.10266，超过 0.006 阈值。之后 880 Hz 系统回环峰值 0.23999，超过 0.004 阈值。区域和真实双路混音均通过，脚本退出 0。证据见 `region-phone-131731/native-region-mix.json` 和 `run.log`。
 - 最终 Release 构建退出 0，见 `calibrated-rebuild.log`。复跑 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，73.01 秒内通过 15/16 项，退出 8。新增的校准计算用例通过，唯一失败仍是本机程序式 WGC 窗口用例返回 `0x80070005`。见 `ctest-calibrated.log`。
+- 用户本机确认直接填写输出路径可以录制，内置回放和剪辑导出也正常。录制页 **Browse…** 在选择 OneDrive 桌面目标时由 Windows 保存弹窗报告权限不足。仅该入口改用 Qt 文件对话框选择路径，录像启动时继续执行目录写入校验及同名保护。新增测试触发实际按钮，检查中文文件名回填、默认 MP4 扩展名、选择时不提前创建成品、取消保留已选路径。修正前失败，修正后通过，见 `browse-red.log`、`browse-green.log`。修复包见本机补测入口，用户复验待回传。
+- Browse 修正后 Release 构建、ZIP 校验、解压版 CLI 版本查询通过。解压 GUI 的 SHA256 与 Release 构建一致。全量 CTest 通过 15/16 项，唯一失败仍为本机程序式 WGC 窗口捕获 `0x80070005`。见 `browse-fix-build.log`、`browse-package.log`、`ctest-browse-fix.log`。
 - 首轮全量回归发现故障测试在本地控制服务就绪前调用状态查询。测试现等待首次暂存文件出现，并在等待中检查子进程存活。专项复跑通过，见 `ctest-gate.log` 和 `failures-recheck.log`。
 - 执行 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，71.77 秒内通过 14/15 项，退出 8。唯一失败为 `phase3.wgc_test_window`，程序式窗口捕获返回 `0x80070005`。最终证据见 `ctest-final.log`。
 - 独立 Windows 使用 Phase 7 交付 ZIP。用 [干净 Windows 验收入口](build-phase8.md) 回收 CLI 输出、二进制哈希及 GUI 播放和另存结果。原生 Spec Kit 前置和阶段边界检查通过，分别验证材料存在和闸门未被提前勾选。
