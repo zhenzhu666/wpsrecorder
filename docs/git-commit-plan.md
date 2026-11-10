@@ -24,7 +24,7 @@
 
 | 阶段 | 批次及拟用提交信息 | 提交条件 |
 |---|---|---|
-| Phase 8 · T028 | `docs(p8): record independent Windows MVP validation` | 核对独立 Windows 的二进制哈希、CLI 原始结果、GUI 播放与导出。若有缺陷，先单列修复与回归提交；完整 B1–B6 证据齐备后再把该提交记为 MVP 检查点 |
+| Phase 8 · T028 | [基础强化批次 A–E](phase8-hardening-plan.md) → `docs(p8): record MVP acceptance evidence` | 逐批验证并提交。核对最终包哈希、独立 Windows CLI、GUI 播放与导出及本机用户验收，完整 B1–B6 证据齐备后建立 MVP 检查点 |
 | Phase 8 · T029 | `docs(p8): hand off MVP baseline to OpenSpec` | 闸门通过。验证基线、需求与测试映射、Spec Kit 冻结哈希及宪法入口 |
 | Phase 8 · T030 | `docs(p8): record MVP release verification` | OpenSpec 严格校验通过、产品回归满足验收条件。推送前检查提交范围和目标仓库私有性，按已授权条件推送后核对远程与本地 SHA 并保留证据 |
 | Phase 9A · T031 | `docs(p9a): propose recording enhancements` → `feat(p9a): add floating controls` → `feat(p9a): add camera overlay` → `feat(p9a): add drawing annotations` → `docs(p9a): archive recording enhancements` | 分别验证悬浮条控制、摄像头叠加、画笔清除与合成。整体回归及严格校验通过后原生归档 |

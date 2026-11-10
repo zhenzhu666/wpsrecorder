@@ -110,6 +110,8 @@ Phase 7 已完成 T022–T027 的代表性验证。测量未显示需要增加�
 
 ## Phase 8: MVP 交接闸门
 
+T028 的基础强化按 [Phase 8 基础模块强化计划](../../docs/phase8-hardening-plan.md) 分批完成，再核对整个基础版的验收证据。
+
 - [ ] T028 汇总 docs/acceptance.md 全部B1-B6证据、未运行/失败项及输入哈希；只有基础全部通过才建立MVP代码检查点，并在 PROJECT_WORKFLOW.md 如实更新，不标用户验收通过。
 - [ ] T029 MVP通过后原生初始化OpenSpec，将已验证行为写入 openspec/specs/，迁移需求-测试映射到有效规范引用，记录 specs/ 产品材料SHA256及冻结说明于 docs/handoff.md；宪法继续有效。
 - [ ] T030 在 docs/handoff.md 记录OpenSpec严格校验和产品回归实际命令、结果；核实私有远程后按授权推送完整MVP里程碑，比较远程/本地SHA，不强推。
