@@ -13,6 +13,7 @@
 #include <winrt/Windows.Graphics.Capture.h>
 
 HWND showCaptureWindow(bool borderless);
+void enableSoakFixture(const wchar_t* path);
 
 namespace {
 using namespace winrt::Windows::Graphics::Capture;
@@ -111,10 +112,11 @@ int main(int argc, char** argv) {
     const auto args = app.arguments();
     const bool fixtureDisplay = args.size() == 2 && args[1] == "--fixture-display";
     const bool fixtureWindow = args.size() == 2 && args[1] == "--fixture-window";
-    const bool fixtureOnly = fixtureDisplay || fixtureWindow;
+    const bool fixtureSoak = args.size() == 3 && args[1] == "--fixture-soak";
+    const bool fixtureOnly = fixtureDisplay || fixtureWindow || fixtureSoak;
     const bool fullscreen = fixtureDisplay || (args.size() == 3 && args[1] == "--picker-display");
     const bool picker = fullscreen || (args.size() == 3 && args[1] == "--picker");
-    if (args.size() != 2 && !picker) return 2;
+    if (args.size() != 2 && !picker && !fixtureSoak) return 2;
     if (picker || fixtureOnly) {
         winrt::init_apartment(winrt::apartment_type::single_threaded);
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -128,7 +130,8 @@ int main(int argc, char** argv) {
     const RECT* display = fullscreen ? &monitor.rcMonitor : nullptr;
     QSize sourceSize = display ? QSize(display->right - display->left, display->bottom - display->top)
                                      : QSize(320, 240);
-    const HWND window = showCaptureWindow(picker || fixtureWindow);
+    if (fixtureSoak) enableSoakFixture(reinterpret_cast<LPCWSTR>(args[2].utf16()));
+    const HWND window = showCaptureWindow(picker || fixtureWindow || fixtureSoak);
     if (!window) {
         QTextStream(stderr) << "Cannot create the synthetic capture window" << Qt::endl;
         return 2;
@@ -138,13 +141,26 @@ int main(int argc, char** argv) {
             SetWindowTextW(window, L"T009 CLI fullscreen synthetic fixture");
             if (!coverDisplay(window, *display, HWND_TOP)) return 2;
             QTextStream(stdout) << "fixture_ready" << Qt::endl;
+        } else if (fixtureSoak) {
+            MONITORINFO primary{sizeof(MONITORINFO)};
+            if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &primary)) return 2;
+            const auto rect = primary.rcMonitor;
+            SetWindowTextW(window, L"wpsrecorder Phase 8 synthetic stability window");
+            if (!SetWindowPos(window, HWND_TOP, rect.left, rect.top,
+                qMin<LONG>(1920, rect.right - rect.left), qMin<LONG>(1080, rect.bottom - rect.top), SWP_SHOWWINDOW)) return 2;
+            UpdateWindow(window);
+            DwmFlush();
+            RECT bounds{};
+            if (!GetWindowRect(window, &bounds)) return 2;
+            QTextStream(stdout) << reinterpret_cast<quintptr>(window) << " "
+                << bounds.right - bounds.left << " " << bounds.bottom - bounds.top << Qt::endl;
         } else {
             SetWindowTextW(window, L"wpsrecorder Phase 5 synthetic window");
             QTextStream(stdout) << reinterpret_cast<quintptr>(window) << Qt::endl;
         }
         QElapsedTimer deadline;
         deadline.start();
-        while (IsWindow(window) && deadline.elapsed() < 150000) {
+        while (IsWindow(window) && deadline.elapsed() < (fixtureSoak ? 720000 : 150000)) {
             MSG message{};
             while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&message);
             MsgWaitForMultipleObjects(0, nullptr, FALSE, 30, QS_ALLINPUT);

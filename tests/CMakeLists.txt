@@ -47,7 +47,7 @@ set_tests_properties(phase3.synthetic_mp4 PROPERTIES TIMEOUT 180)
 
 
 add_executable(capture_probe integration/capture_probe.cpp integration/capture_window.cpp)
-target_link_libraries(capture_probe PRIVATE wpsrecorder_recording dwmapi windowsapp)
+target_link_libraries(capture_probe PRIVATE wpsrecorder_recording dwmapi windowsapp winmm)
 target_include_directories(capture_probe PRIVATE "${CPPWINRT_INCLUDE}")
 target_compile_definitions(capture_probe PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 set_target_properties(capture_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
@@ -117,3 +117,8 @@ add_test(NAME phase7.failures
         "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
         "${CMAKE_SOURCE_DIR}/../work/runs/phase7/failures")
 set_tests_properties(phase7.failures PROPERTIES TIMEOUT 80)
+
+add_test(NAME phase8.gui_settings
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_settings_restart.py"
+        "$<TARGET_FILE:gui_test_driver>" "${CMAKE_SOURCE_DIR}/../work/runs/phase8/settings")
+set_tests_properties(phase8.gui_settings PROPERTIES TIMEOUT 25)

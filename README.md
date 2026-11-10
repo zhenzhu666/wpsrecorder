@@ -2,7 +2,7 @@
 
 金山企业课个人大作业：Windows 桌面录屏、声音录制、预览剪辑、字幕及离线旁白。
 
-**Phase 6 已验收。Phase 7 完成异常处理、稳定性和基础分发验证，待用户验收。**
+**Phase 7 已验收。Phase 8 基础 MVP 闸门待补齐。**
 基础 MVP 为完整 B1-B6；全部六项进阶都在交付范围。输出支持 MP4、MOV、AVI、FLV，
 WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿的本地语音合成，模型随交付准备。
 
@@ -19,7 +19,8 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 | 要做什么测试、现在是否运行 | [验收与需求映射](docs/acceptance.md) |
 | 后续实施任务 | [任务清单](specs/001-recording-mvp/tasks.md) |
 | 环境、初始化命令与检查结果 | [初始化验证报告](docs/bootstrap-verification.md) |
-| 当前 Phase 7 构建、分发与恢复 | [阶段构建入口](docs/build-phase7.md) |
+| Phase 8 独立机器验收 | [闸门补测入口](docs/build-phase8.md) |
+| Phase 7 构建、分发与恢复 | [阶段构建入口](docs/build-phase7.md) |
 | Phase 1历史构建与复核 | [已验收阶段入口](docs/build-phase1.md) |
 | 本地依赖版本、来源与哈希 | [依赖锁](docs/dependencies.lock.json) |
 | 续作、未来运行检查、恢复入口 | [复用与运行入口](specs/001-recording-mvp/quickstart.md) |

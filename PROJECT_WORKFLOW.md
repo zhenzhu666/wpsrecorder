@@ -3,12 +3,13 @@
 - 日期：2026-11-10，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- **当前阶段** Phase 7 T022–T027 已完成代表性验证，待用户验收。
+- **当前阶段** Phase 8 T028 闸门待补齐。十分钟实录、区域短测和 GUI 设置复测结果已记录。
+- Phase 8 补测入口见 [干净 Windows 验收](docs/build-phase8.md)，闸门状态与证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
 - Phase 6 复跑与证据见 [运行与验证](docs/build-phase6.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-6-五格式播放与剪辑)。原始证据在 work/runs/phase6/ 和 work/runs/formats/。
 - Phase 5 复跑与证据见 [运行与验证](docs/build-phase5.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-5-范围截图与设置)。原始证据在 work/runs/phase5/。
 - Phase 4 复跑与证据见 [运行与验证](docs/build-phase4.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-4-音频时间线与共用会话)。原始证据在 work/runs/phase4/。
-- **用户验收** Phase 1、Phase 2、T005–T009 及 Phase 4–6 已明确通过。Phase 3 整体验收另行确认。
+- **用户验收** Phase 1、Phase 2、T005–T009 及 Phase 4–7 已明确通过。Phase 3 整体验收另行确认。
 - 推进方式：一次一个 Phase。每阶段结束回查范围与已有能力，回归后交用户复核。
 - Phase 3 基线与结果：分支 phase-3-recording，基线 fe1bfc4，开工前 CTest 4/4 通过。最终全量 CTest 6/7，唯一失败为 WGC `0x80070005`。合成 CLI 复跑 10/10 通过。两个 10 秒 MP4 分别完整解码 150 和 300 帧。
 - Phase 3 复跑与证据：[构建入口](docs/build-phase3.md)、[验证报告](docs/bootstrap-verification.md#phase-3-最薄录制闭环)。原始日志和合成产物在 work/runs/phase3/。
@@ -29,7 +30,7 @@
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
 - OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
-- Git：当前在 phase-7-delivery，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
+- Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。阶段提交见 Git 历史。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 等待 Phase 7 用户验收。已做本机干净 PATH 安装复测，独立无开发环境 Windows 待复测。程序式 WGC 仍受本机权限限制。停在 Phase 7。
+- **下一步** 补齐 T028 的独立 Windows 结果、校准音画同步结果与真实区域和混音复测。闸门通过后才执行 T029–T030。

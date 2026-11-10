@@ -12,6 +12,9 @@
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtGui/QCloseEvent>
+#ifdef WPSRECORDER_TEST_GUI
+#include <QtGui/QMouseEvent>
+#endif
 #include <QtGui/QDesktopServices>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QComboBox>
@@ -38,10 +41,11 @@ constexpr bool synthetic = false;
 
 class MainWindow : public QWidget {
 public:
-    MainWindow(QString smoke, const QString& initialOutput)
+    MainWindow(QString smoke, const QString& initialOutput, const QString& fixtureSettings = {})
         : smoke_(std::move(smoke)),
           recorder_(QCoreApplication::applicationDirPath() +
-                    (synthetic ? "/cli_test_driver.exe" : "/wpsrecorder_cli.exe")) {
+                    (synthetic ? "/cli_test_driver.exe" : "/wpsrecorder_cli.exe")),
+          settingsFile_(fixtureSettings.isEmpty() ? settingsPath() : fixtureSettings) {
         setWindowTitle(tr("wpsrecorder"));
         resize(480, 200);
         auto* layout = new QVBoxLayout(this);
@@ -87,10 +91,9 @@ public:
         auto* extra = new QHBoxLayout;
         extra->addWidget(&screenshot_);
         extra->addWidget(&media_);
-        auto* save = new QPushButton(tr("Save settings"), this);
-        extra->addWidget(save);
+        extra->addWidget(&save_);
         layout->addLayout(extra);
-        const auto settings = synthetic ? RecorderSettings{} : loadSettings(settingsPath());
+        const auto settings = synthetic && fixtureSettings.isEmpty() ? RecorderSettings{} : loadSettings(settingsFile_);
         directory_.setText(settings.outputDirectory);
         width_.setValue(settings.resolution.width());
         height_.setValue(settings.resolution.height());
@@ -103,7 +106,7 @@ public:
             const auto path = QFileDialog::getExistingDirectory(this, tr("Default output folder"), directory_.text());
             if (!path.isEmpty()) directory_.setText(path);
         });
-        connect(save, &QPushButton::clicked, this, [this] {
+        connect(&save_, &QPushButton::clicked, this, [this] {
             if (width_.value() % 2 || height_.value() % 2) {
                 message_.setText(tr("Resolution must have even dimensions"));
                 return;
@@ -117,7 +120,7 @@ public:
                 directory.isEmpty() ? QString() : QDir(directory).absolutePath(),
                 QSize(width_.value(), height_.value()), fps_.value(),
                 audio_.currentData().toString(), countdown_.currentText().toInt()};
-            const auto error = saveSettings(settingsPath(), settings);
+            const auto error = saveSettings(settingsFile_, settings);
             message_.setText(error.isEmpty() ? tr("Settings saved") : error);
         });
         connect(&screenshot_, &QPushButton::clicked, this, [this] { screenshot(); });
@@ -146,11 +149,32 @@ public:
             QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(lastOutput_).absolutePath()));
         });
         connect(&poll_, &QTimer::timeout, this, [this] { refresh(); });
-        poll_.start(350);
         showView();
-        if (smoke_.isEmpty()) refresh();
-        else QTimer::singleShot(0, &start_, &QPushButton::click);
+        if (fixtureSettings.isEmpty()) {
+            poll_.start(350);
+            if (smoke_.isEmpty()) refresh();
+            else QTimer::singleShot(0, &start_, &QPushButton::click);
+        }
     }
+
+#ifdef WPSRECORDER_TEST_GUI
+    int verifySettings(bool write) {
+        const auto expectedDirectory = QFileInfo(settingsFile_).absolutePath();
+        if (write) {
+            directory_.setText(expectedDirectory);
+            width_.setValue(1280);
+            height_.setValue(720);
+            fps_.setValue(24);
+            audio_.setCurrentIndex(audio_.findData("system"));
+            countdown_.setCurrentText("5");
+            save_.click();
+            if (message_.text() != tr("Settings saved")) return 1;
+        }
+        return directory_.text() == expectedDirectory && width_.value() == 1280 &&
+               height_.value() == 720 && fps_.value() == 24 && audio_.currentData() == "system" &&
+               countdown_.currentText() == "5" ? 0 : 1;
+    }
+#endif
 
 protected:
     void closeEvent(QCloseEvent* event) override {
@@ -376,6 +400,7 @@ private:
     QLabel state_;
     QLabel message_;
     QPushButton screenshot_{tr("Screenshot")};
+    QPushButton save_{tr("Save settings")};
     QPushButton media_{tr("Playback and editing")};
     QPushButton start_{tr("Start")};
     QPushButton pause_{tr("Pause")};
@@ -385,6 +410,7 @@ private:
     QJsonObject view_;
     const QString smoke_;
     const QString recorder_;
+    const QString settingsFile_;
     QString lastOutput_;
     QString activeOutput_;
     bool busy_ = false;
@@ -394,6 +420,24 @@ private:
 }
 
 #ifdef WPSRECORDER_TEST_GUI
+static int regionSmoke() {
+    QTimer::singleShot(0, [] {
+        auto* dialog = QApplication::activeModalWidget();
+        if (!dialog) return;
+        const QPoint start(dialog->width() / 4, dialog->height() / 4);
+        const QPoint end(dialog->width() / 2, dialog->height() / 2);
+        QMouseEvent press(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent move(QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(dialog, &press);
+        QApplication::sendEvent(dialog, &move);
+        QApplication::sendEvent(dialog, &release);
+    });
+    const auto region = wpsrecorder::selectPrimaryRegion(nullptr);
+    return region.isValid() && region.x() > 0 && region.y() > 0 &&
+           qAbs(region.x() - region.width()) <= 5 && qAbs(region.y() - region.height()) <= 5 ? 0 : 1;
+}
+
 static int editorSmoke(const QString& source, const QString& output) {
     bool clicked = false;
     bool accepted = false;
@@ -431,7 +475,12 @@ int main(int argc, char** argv) {
     app.setApplicationName(synthetic ? "wpsrecorder-phase3-test" : "wpsrecorder");
     const auto args = app.arguments();
 #ifdef WPSRECORDER_TEST_GUI
+    if (args.size() == 2 && args[1] == "--region-smoke") return regionSmoke();
     if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
+    if (args.size() == 4 && args[1] == "--settings-smoke" && (args[2] == "save" || args[2] == "reload")) {
+        MainWindow window({}, {}, args[3]);
+        return window.verifySettings(args[2] == "save");
+    }
 #endif
     const bool smoke = synthetic && args.size() == 4 && args[1] == "--smoke";
     MainWindow window(smoke ? args[2] : QString(), smoke ? args[3] : QString());

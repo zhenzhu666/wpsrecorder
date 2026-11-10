@@ -106,7 +106,7 @@ Phase 6 代表性验证覆盖四视频录制、五格式导出、内置播放器
 - [x] T026 [US5] 在 tests/acceptance/package.md 先写干净系统安装与四格式操作步骤；在 src/CMakeLists.txt 和 docs/packaging.md 准备本地部署依赖及安装器说明，完成R8a基础部分，不以进阶模型阻塞MVP，不修改全局PATH。
 - [x] T027 [US5] 在 tests/acceptance/delivery.md 检查src/docs/README、bin和delivery/exe_cli命名、模型/二进制/样片不入Git；授权真实采集后生成<=180秒sample，记录实际结果。
 
-Phase 7 已完成 T022–T027 的代表性验证。测量未显示需要增加有界队列，未引入队列。安装使用本机干净 PATH，独立干净 Windows 的 R8a 外部复测待安排。用户验收待确认。
+Phase 7 已完成 T022–T027 的代表性验证。测量未显示需要增加有界队列，未引入队列。安装使用本机干净 PATH，独立干净 Windows 的 R8a 外部复测移至 Phase 8。用户已明确验收 Phase 7。
 
 ## Phase 8: MVP 交接闸门
 

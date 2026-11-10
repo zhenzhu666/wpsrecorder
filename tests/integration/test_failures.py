@@ -34,12 +34,16 @@ def main():
         return ['--record', '--duration', '20', '--res', '320x240', '--fps', '15',
                 '--audio', 'mix', '--output', str(path), *extra]
 
-    def wait_frames(count):
+    def wait_frames(proc, path, count):
         end = time.monotonic() + 8
+        partial = path.with_suffix(path.suffix + '.part')
         while time.monotonic() < end:
-            state = json.loads(call('--status').stdout)
-            if state['frames_written'] >= count:
-                return
+            if proc.poll() is not None:
+                raise AssertionError(f'worker exited during startup: {proc.communicate()}')
+            if partial.is_file():
+                state = json.loads(call('--status').stdout)
+                if state['frames_written'] >= count:
+                    return
             time.sleep(0.05)
         raise AssertionError('worker did not reach the checkpoint')
 
@@ -66,7 +70,7 @@ def main():
         final = d / 'late-name.mp4'
         proc = start_recording(final)
         try:
-            wait_frames(3)
+            wait_frames(proc, final, 3)
             part = final.with_suffix('.mp4.part')
             assert part.exists() and not final.exists(), 'Recording must not expose the final name before the trailer'
             call('--start', '--output', d / 'duplicate.mp4', ok=False)
@@ -107,7 +111,7 @@ def main():
             part = target.with_suffix(f'.{ext}.part')
             proc = start_recording(target)
             try:
-                wait_frames(20)
+                wait_frames(proc, target, 20)
             finally:
                 if proc.poll() is None:
                     proc.kill()

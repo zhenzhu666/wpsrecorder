@@ -1,0 +1,103 @@
+# Paste this block into Windows PowerShell from the extracted ZIP directory.
+& {
+    $ErrorActionPreference = 'Stop'
+    $root = (Get-Location).Path
+    $cli = Join-Path $root 'exe_cli\wpsrecorder_cli.exe'
+    if (!(Test-Path -LiteralPath $cli -PathType Leaf)) { throw 'Open PowerShell in the extracted ZIP directory.' }
+    $out = (New-Item -ItemType Directory -Path (Join-Path $root ('check-' + (Get-Date -Format yyyyMMdd-HHmmss)))).FullName
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = 'wpsrecorder clean Windows fixture'
+    $form.Width = 640
+    $form.Height = 400
+    $form.TopMost = $true
+    $form.StartPosition = 'CenterScreen'
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = 'wpsrecorder synthetic test window'
+    $label.Dock = 'Fill'
+    $label.TextAlign = 'MiddleCenter'
+    $label.Font = New-Object System.Drawing.Font('Segoe UI', 20)
+    $form.Controls.Add($label)
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 200
+    $timer.Add_Tick({
+        if ($label.BackColor -eq [Drawing.Color]::Red) { $label.BackColor = [Drawing.Color]::Lime }
+        else { $label.BackColor = [Drawing.Color]::Red }
+    })
+    $calls = New-Object 'System.Collections.Generic.List[object]'
+    function Call-Wps([string]$name, [string]$arguments) {
+        if ($form.IsDisposed) { throw 'The test window was closed.' }
+        $info = New-Object System.Diagnostics.ProcessStartInfo
+        $info.FileName = $cli
+        $info.Arguments = $arguments
+        $info.WorkingDirectory = Split-Path -Parent $cli
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $info.EnvironmentVariables['PATH'] = "$env:SystemRoot\System32;$env:SystemRoot"
+        foreach ($key in @('QT_PLUGIN_PATH', 'QT_QPA_PLATFORM', 'QML2_IMPORT_PATH')) {
+            $info.EnvironmentVariables.Remove($key)
+        }
+        $process = [Diagnostics.Process]::Start($info)
+        try {
+            $until = [DateTime]::UtcNow.AddSeconds(22)
+            while (!$process.HasExited -and [DateTime]::UtcNow -lt $until) {
+                [Windows.Forms.Application]::DoEvents()
+                Start-Sleep -Milliseconds 30
+            }
+            if (!$process.HasExited) { $process.Kill(); $process.WaitForExit() }
+            $result = [ordered]@{
+                name = $name
+                exit = $process.ExitCode
+                stdout = $process.StandardOutput.ReadToEnd().Trim()
+                stderr = $process.StandardError.ReadToEnd().Trim()
+            }
+            $calls.Add([pscustomobject]$result)
+            Write-Host ('{0} exit={1}' -f $name, $result.exit)
+            return [pscustomobject]$result
+        } finally { $process.Dispose() }
+    }
+    try {
+        $form.Show()
+        $timer.Start()
+        [Windows.Forms.Application]::DoEvents()
+        $hwnd = $form.Handle.ToInt64()
+        $null = Call-Wps 'version' '--version'
+        $null = Call-Wps 'initial-status' '--status'
+        foreach ($format in @('mp4', 'mov', 'avi', 'flv')) {
+            $path = Join-Path $out "timed.$format"
+            $null = Call-Wps "timed-$format" ('--record --duration 2 --window {0} --output "{1}" --res 640x360 --fps 15 --audio none' -f $hwnd, $path)
+        }
+        $background = Join-Path $out 'background.mp4'
+        $started = Call-Wps 'start' ('--start --window {0} --output "{1}" --res 640x360 --fps 15 --audio none' -f $hwnd, $background)
+        if ($started.exit -eq 0) {
+            try {
+                $until = [DateTime]::UtcNow.AddSeconds(2)
+                while ([DateTime]::UtcNow -lt $until) {
+                    [Windows.Forms.Application]::DoEvents()
+                    Start-Sleep -Milliseconds 30
+                }
+                $null = Call-Wps 'recording-status' '--status'
+            } finally {
+                $null = Call-Wps 'stop' '--stop'
+            }
+        }
+        $null = Call-Wps 'final-status' '--status'
+    } finally {
+        $timer.Dispose()
+        $form.Dispose()
+        $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+        $result = [ordered]@{
+            windows = "$($os.CurrentBuild).$($os.UBR)"
+            edition = $os.EditionID
+            cli_sha256 = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash
+            calls = $calls.ToArray()
+            outputs = @(Get-ChildItem -LiteralPath $out -File | Select-Object Name, Length)
+        }
+        $file = Join-Path $out 'clean-windows.json'
+        [IO.File]::WriteAllText($file, ($result | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+        Write-Host "Result: $file"
+    }
+}
