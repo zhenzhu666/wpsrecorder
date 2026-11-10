@@ -1,5 +1,7 @@
 #include "control_channel.h"
 #include "recording/encoder.h"
+#include "recording/audio_capture.h"
+#include "recording/audio_mixer.h"
 #include "recording/session.h"
 #include "recording/video_capture.h"
 #include <QtCore/QCoreApplication>
@@ -97,13 +99,13 @@ QJsonObject status(const char* state, double seconds = 0, qint64 frames = 0, dou
 }
 }
 
-QJsonObject launchWorker(const QStringList& arguments) {
+QJsonObject launchWorker(const QStringList& arguments, const QString& executable) {
     const QString name = QCoreApplication::applicationName() + "-startup-" + QUuid::createUuid().toString(QUuid::Id128);
     QLocalServer startup;
     startup.setSocketOptions(QLocalServer::UserAccessOption);
     if (!startup.listen(name)) return failure(startup.errorString());
     QProcess child;
-    child.setProgram(QCoreApplication::applicationFilePath());
+    child.setProgram(executable.isEmpty() ? QCoreApplication::applicationFilePath() : executable);
     child.setArguments(arguments + QStringList{"--worker-channel", name});
     child.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* process) {
         // Inherited pipe handles would keep the calling terminal's streams open after --start exits.
@@ -111,7 +113,7 @@ QJsonObject launchWorker(const QStringList& arguments) {
         process->startupInfo->dwFlags &= ~STARTF_USESTDHANDLES;
     });
     if (!child.startDetached()) return failure("Cannot start recording worker: " + child.errorString());
-    QDeadlineTimer deadline(startupTimeout);
+    QDeadlineTimer deadline(arguments.contains("--pick-display") ? 105000 : startupTimeout);
     if (!startup.hasPendingConnections() && !startup.waitForNewConnection(int(deadline.remainingTime())))
         return failure("Timed out waiting for the recording worker");
     const std::unique_ptr<QLocalSocket> peer(startup.nextPendingConnection());
@@ -133,12 +135,12 @@ QJsonObject requestWorker(const QByteArray& command) {
         if (active) CloseHandle(active);
         if (active || result != ERROR_FILE_NOT_FOUND || socket.error() != QLocalSocket::ServerNotFoundError)
             return failure("Cannot connect to recording worker: " + socket.errorString());
-        return command == "status" ? status("idle") : failure("No recording session is active");
+        return (command == "status" || command == "view") ? status("idle") : failure("No recording session is active");
     }
     if (!send(socket, command)) return failure("Cannot send command to recording worker");
     const auto reply = receive(socket, commandTimeout);
-    if (reply.contains("error") || (command == "stop" && reply["stopped"].toBool()) ||
-        (command == "status" && reply["state"] == "recording")) return reply;
+    if (reply.contains("error") || reply["ok"].toBool() || (command == "stop" && reply["stopped"].toBool()) ||
+        ((command == "status" || command == "view") && reply["state"] == "recording")) return reply;
     return failure("Unexpected recording worker reply");
 }
 
@@ -162,7 +164,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     if (mutexResult == ERROR_ALREADY_EXISTS) return failStartup("A recording session is already active");
 
     if (const QString error = validateOptions(options); !error.isEmpty()) return failStartup(error);
-    if (options.container != "mp4" || options.audio != "none") return failStartup("Phase 3 supports video-only MP4");
+    if (options.container != "mp4") return failStartup("Recording currently supports MP4");
     RecordingSession session;
     session.requestStart(options.countdownSeconds);
 
@@ -170,6 +172,11 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     server.setSocketOptions(QLocalServer::UserAccessOption);
     server.setMaxPendingConnections(8);
     if (!server.listen(name)) return failStartup(server.errorString());
+
+    if (options.countdownSeconds) {
+        QThread::sleep(static_cast<unsigned long>(options.countdownSeconds));
+        session.countdownElapsed();
+    }
 
     QImage frame;
     std::unique_ptr<VideoCapture> capture;
@@ -187,25 +194,100 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         }
         if (frame.isNull()) return failStartup("Timed out waiting for the first WGC frame");
     }
+    const std::array<bool, 2> sources{
+        options.audio == "mic" || options.audio == "mix",
+        options.audio == "system" || options.audio == "mix"
+    };
+    const bool hasAudio = sources[0] || sources[1];
+    const QByteArray testAudio = synthetic ? qgetenv("WPSRECORDER_TEST_AUDIO") : QByteArray();
+    std::array<std::unique_ptr<AudioCapture>, 2> inputs;
+    if (!synthetic) {
+        for (int i = 0; i < int(inputs.size()); ++i) {
+            if (!sources[i]) continue;
+            inputs[i] = std::make_unique<AudioCapture>();
+            if (const auto error = inputs[i]->open(i == 1); !error.isEmpty()) return failStartup(error);
+            if (const auto error = inputs[i]->start(); !error.isEmpty()) return failStartup(error);
+        }
+    } else if (hasAudio) {
+        frame.fill(Qt::white);
+    }
+
     VideoWriter writer;
     if (const auto error = writer.open(options); !error.isEmpty()) return failStartup(error);
     if (const auto error = writer.write(frame); !error.isEmpty()) return failStartup(error + "; output may be incomplete");
-    session.markRecording();
+    qint64 spanStartNs = monotonicNanos();
+    qint64 spanMediaNs = 0;
+    session.markRecording(spanStartNs);
+    AudioMixer mixer;
+    const auto sampleAt = [](qint64 ns) { return qRound64(ns * (audioRate / 1e9)); };
+    const auto collectAudio = [&](qint64 now) -> QString {
+        const auto end = sampleAt(spanMediaNs + now - spanStartNs);
+        const auto spanStart = sampleAt(spanMediaNs);
+        for (int i = 0; i < int(inputs.size()); ++i) {
+            if (!inputs[i]) continue;
+            const auto error = inputs[i]->drain([&](qint64 timestamp, const float* samples, int count) {
+                const auto first = sampleAt(spanMediaNs + timestamp - spanStartNs);
+                const auto begin = qMax(first, spanStart);
+                const auto limit = qMin(first + count, end);
+                if (limit > begin)
+                    mixer.push(i, begin, samples + (begin - first) * audioChannels, int(limit - begin));
+            });
+            if (!error.isEmpty()) return error;
+        }
+        return {};
+    };
+    const auto writeAudio = [&](bool final) -> QString {
+        if (!hasAudio) return {};
+        const auto target = qRound64(writer.framesWritten() * audioRate / options.fps)
+            - (final ? 0 : audioRate / 8);
+        while (target > mixer.position()) {
+            const auto left = target - mixer.position();
+            const int block = writer.audioFrameSize();
+            if (!final && left < block) break;
+            const int frames = int(qMin<qint64>(left, block));
+            if (synthetic && testAudio != "silent") {
+                std::vector<float> tone(size_t(frames) * audioChannels);
+                for (int source = 0; source < int(sources.size()); ++source) {
+                    if (!sources[source]) continue;
+                    const double step = (source == 0 ? 440.0 : 660.0) * 6.283185307179586 / audioRate;
+                    for (int i = 0; i < frames; ++i) {
+                        const auto sample = mixer.position() + i;
+                        const float gain = sample % audioRate < audioRate * 0.14 ? 0.16f : 0.055f;
+                        tone[i * 2] = tone[i * 2 + 1] = gain * float(std::sin(sample * step));
+                    }
+                    mixer.push(source, mixer.position(), tone.data(), frames);
+                }
+            }
+            const auto samples = mixer.take(frames);
+            if (const auto error = writer.writeAudio(samples.data(), frames); !error.isEmpty()) return error;
+        }
+        return {};
+    };
 
-    QElapsedTimer elapsed;
-    elapsed.start();
+    QElapsedTimer wallClock;
+    wallClock.start();
     const quint64 cpuStart = cpuTime();
     const int cores = qMax(1, QThread::idealThreadCount());
     QTimer timer;
     timer.setTimerType(Qt::PreciseTimer);
     timer.setSingleShot(true);
+    QTimer audioTimer;
+    audioTimer.setInterval(20);
+    const bool hasDevices = inputs[0] || inputs[1];
     qint64 submitted = 1;
 
     const auto finish = [&](QString error) {
         timer.stop();
-        session.requestStop();
+        audioTimer.stop();
+        const auto now = monotonicNanos();
+        if (error.isEmpty() && session.snapshot(now).state == SessionState::Recording)
+            error = collectAudio(now);
+        session.requestStop(now);
+        const auto audioError = writeAudio(true);
+        if (error.isEmpty()) error = audioError;
         const QString trailer = writer.finish();
         if (error.isEmpty()) error = trailer;
+        for (auto& input : inputs) input.reset();
         capture.reset();
         if (error.isEmpty()) session.completeCleanup();
         else {
@@ -216,17 +298,22 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         server.close();
         instance.release();
         QCoreApplication::exit(error.isEmpty() ? 0 : 1);
-        return error.isEmpty() ? QJsonObject{{"stopped", true}} : failure(error);
+        return error.isEmpty() ? QJsonObject{{"stopped", true}, {"output", options.output}} : failure(error);
     };
 
     const auto schedule = [&] {
-        double until = 1000.0 * submitted / options.fps - elapsed.nsecsElapsed() / 1e6;
+        const double activeMs = session.snapshot().durationNs / 1e6;
+        double until = 1000.0 * submitted / options.fps - activeMs;
         if (options.durationSeconds)
-            until = qMin(until, *options.durationSeconds * 1000.0 - elapsed.nsecsElapsed() / 1e6);
+            until = qMin(until, *options.durationSeconds * 1000.0 - activeMs);
         timer.start(qBound(1, int(qBound(0.0, std::ceil(until), 1000.0)), 1000));
     };
+    QObject::connect(&audioTimer, &QTimer::timeout, &server, [&] {
+        if (const auto error = collectAudio(monotonicNanos()); !error.isEmpty()) finish(error);
+    });
+    if (hasDevices) audioTimer.start();
     QObject::connect(&timer, &QTimer::timeout, &server, [&] {
-        if (options.durationSeconds && elapsed.nsecsElapsed() / 1e9 >= *options.durationSeconds) {
+        if (options.durationSeconds && session.snapshot().durationNs / 1e9 >= *options.durationSeconds) {
             finish({});
             return;
         }
@@ -237,10 +324,20 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                 return;
             }
             if (!next.isNull()) frame = std::move(next);
+        } else if (hasAudio && std::fmod(submitted / options.fps, 1.0) < 0.14) {
+            frame.fill(Qt::white);
         } else {
             frame.fill(submitted / 5 % 2 ? qRgb(30, 210, 50) : qRgb(230, 40, 30));
         }
+        if (hasAudio && testAudio == "device-lost" && submitted >= options.fps / 2) {
+            finish("Audio device lost");
+            return;
+        }
         if (const auto error = writer.write(frame); !error.isEmpty()) {
+            finish(error);
+            return;
+        }
+        if (const auto error = writeAudio(false); !error.isEmpty()) {
             finish(error);
             return;
         }
@@ -264,15 +361,47 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                 QJsonObject reply;
                 if (command == "stop\n" && session.snapshot().recordingStarted) {
                     reply = finish({});
-                } else if (command == "status\n" && session.snapshot().recordingStarted) {
+                } else if (command == "pause\n" && session.snapshot().state == SessionState::Recording) {
+                    const auto now = monotonicNanos();
+                    QString error = collectAudio(now);
+                    session.pause(now);
+                    audioTimer.stop();
+                    timer.stop();
+                    for (auto& input : inputs)
+                        if (input && error.isEmpty()) error = input->pause();
+                    reply = error.isEmpty() ? QJsonObject{{"ok", true}} : finish(error);
+                } else if (command == "resume\n" && session.snapshot().state == SessionState::Paused) {
+                    QString error;
+                    if (capture) {
+                        QImage discarded;
+                        error = capture->poll(discarded);
+                    }
+                    for (auto& input : inputs)
+                        if (input && error.isEmpty()) error = input->start();
+                    if (error.isEmpty()) {
+                        spanMediaNs = session.snapshot().durationNs;
+                        spanStartNs = monotonicNanos();
+                        session.resume(spanStartNs);
+                        if (hasDevices) audioTimer.start();
+                        schedule();
+                        reply = {{"ok", true}};
+                    } else {
+                        reply = finish(error);
+                    }
+                } else if ((command == "status\n" || command == "view\n") && session.snapshot().recordingStarted) {
                     PROCESS_MEMORY_COUNTERS memory{};
                     GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory));
-                    const double seconds = elapsed.nsecsElapsed() / 1e9;
+                    const double seconds = session.snapshot().durationNs / 1e9;
                     const quint64 now = cpuTime();
-                    const double percent = seconds > 0 && now >= cpuStart
-                        ? (now - cpuStart) / (1e5 * seconds * cores) : 0;
+                    const double wallSeconds = wallClock.nsecsElapsed() / 1e9;
+                    const double percent = wallSeconds > 0 && now >= cpuStart
+                        ? (now - cpuStart) / (1e5 * wallSeconds * cores) : 0;
                     reply = status("recording", seconds, writer.framesWritten(),
                                    memory.WorkingSetSize / 1048576.0, qBound(0.0, percent, 100.0));
+                    if (command == "view\n") {
+                        reply["paused"] = session.snapshot().state == SessionState::Paused;
+                        reply["output"] = options.output;
+                    }
                 } else {
                     reply = failure("Invalid command or no active recording");
                 }

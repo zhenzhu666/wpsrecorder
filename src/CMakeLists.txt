@@ -61,7 +61,7 @@ target_link_libraries(wpsrecorder_foundation PUBLIC Qt5::Core)
 target_include_directories(wpsrecorder_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(wpsrecorder_foundation PUBLIC /utf-8)
 
-add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp)
+add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp recording/audio_capture.cpp recording/audio_mixer.cpp)
 target_link_libraries(wpsrecorder_recording PUBLIC wpsrecorder_foundation phase1_dependencies)
 
 cmake_host_system_information(RESULT windows_sdk QUERY WINDOWS_REGISTRY
@@ -72,7 +72,7 @@ find_path(CPPWINRT_INCLUDE NAMES winrt/Windows.Graphics.Capture.h
 target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp)
 target_include_directories(wpsrecorder_recording PRIVATE "${CPPWINRT_INCLUDE}")
 target_compile_definitions(wpsrecorder_recording PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi dwmapi windowsapp)
+target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi dwmapi ole32 windowsapp)
 
 function(add_recorder_cli target)
     add_executable(${target} cli/main.cpp cli/control_channel.cpp)
@@ -83,10 +83,27 @@ endfunction()
 
 add_recorder_cli(wpsrecorder_cli)
 
+function(add_recorder_gui target)
+    add_executable(${target} ${ARGN} gui/main_window.cpp cli/control_channel.cpp)
+    target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(${target} PRIVATE wpsrecorder_recording advapi32 psapi)
+    phase1_runtime(${target})
+endfunction()
+add_recorder_gui(wpsrecorder WIN32)
+add_dependencies(wpsrecorder wpsrecorder_cli)
+
 include(CTest)
 if(BUILD_TESTING)
     add_recorder_cli(cli_test_driver)
     target_compile_definitions(cli_test_driver PRIVATE WPSRECORDER_TEST_CLI)
+    add_recorder_gui(gui_test_driver)
+    target_compile_definitions(gui_test_driver PRIVATE WPSRECORDER_TEST_GUI)
+    add_dependencies(gui_test_driver cli_test_driver)
+    add_custom_command(TARGET gui_test_driver POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${VCPKG_INSTALLED_ROOT}/plugins/platforms/qoffscreen.dll"
+            "$<TARGET_FILE_DIR:gui_test_driver>/plugins/platforms/qoffscreen.dll"
+        VERBATIM)
 
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tests" "${CMAKE_CURRENT_BINARY_DIR}/tests")
 endif()

@@ -7,7 +7,7 @@ import re
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument('--phase', type=int, choices=(1, 2, 3), default=1)
+parser.add_argument('--phase', type=int, choices=(1, 2, 3, 4), default=1)
 phase = parser.parse_args().phase
 feature = root / 'specs/001-recording-mvp'
 documents = [root / item for item in ('README.md', 'AGENTS.md', 'PROJECT_WORKFLOW.md', '.specify/memory/constitution.md')]
@@ -32,7 +32,7 @@ for prefix, first, last in re.findall(r'(FR|AR)-(\d{3})\.\.(\d{3})', acceptance)
 assert expected <= mapped, f'Unmapped: {expected - mapped}'
 tasks = re.findall(r'^- \[(.)\] T(\d{3}) ', (feature / 'tasks.md').read_text(encoding='utf-8'), re.M)
 assert [int(n) for _, n in tasks] == list(range(1, 37))
-last_task = {1: 2, 2: 4, 3: 9}[phase]
+last_task = {1: 2, 2: 4, 3: 9, 4: 13}[phase]
 assert all(mark == ' ' for mark, n in tasks if int(n) > last_task), 'A later Phase has been marked complete'
 manifest = json.loads((root / 'docs/upstream-manifest.json').read_text(encoding='utf-8-sig'))
 for item in manifest:
@@ -40,7 +40,9 @@ for item in manifest:
 assert not (root / 'openspec').exists()
 if phase == 1:
     assert not (root / 'src/recording').exists(), 'Phase 2 product code unexpectedly exists'
-later_files = ['src/recording/audio_capture.cpp', 'src/recording/audio_mixer.cpp', 'src/gui/main_window.cpp']
+later_files = ['src/recording/screenshot.cpp', 'src/gui/region_selector.cpp']
+if phase < 4:
+    later_files += ['src/recording/audio_capture.cpp', 'src/recording/audio_mixer.cpp', 'src/gui/main_window.cpp']
 if phase < 3:
     later_files += ['src/recording/encoder.cpp', 'src/recording/muxer.cpp', 'src/recording/video_capture.cpp', 'src/cli/main.cpp']
 for later_file in later_files:

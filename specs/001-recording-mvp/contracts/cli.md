@@ -1,7 +1,7 @@
 # CLI 契约
 
 对外文件名为 wpsrecorder_cli.exe，评测运行目录为 bin/，ZIP 中为 exe_cli/。
-Phase 3 的静音 MP4 和 CLI 控制已通过合成验证，实际采集待验证。阶段内要求显式传入 --output。
+Phase 4 支持 MP4 的视频及可选 AAC 音轨。阶段内要求显式传入 --output。
 本地构建及安全复核见 [Phase 3 构建入口](../../../docs/build-phase3.md)。下列命令为最终评测目录的示例。
 
 ## 命令
@@ -28,7 +28,8 @@ Phase 3 的静音 MP4 和 CLI 控制已通过合成验证，实际采集待验�
 未提供则使用已保存输出目录并生成唯一文件名；目录尚未配置时明确提示设置或传 --output，不猜测写入位置。
 开发和自动测试禁止写到项目外。指定父目录不存在时明确错误，不静默创建任意目录。
 --res 默认1920x1080，--fps 默认30，--bitrate 单位kbps、未提供按画质档位。
---audio 为 none/mic/system/mix，默认none。非法值拒绝，不静默回退。
+--audio 为 none/mic/system/mix，默认 none。非法值拒绝。选用设备失败时报告错误，正常静音写入静音音轨。
+--countdown 为 0、3 或 5 秒，默认 0，适用于 --record 和 --start。倒计时不计入成品时长。
 四种视频输出由扩展名选择；WAV通过GUI导出音频，不新增课程未要求的CLI子命令。
 --duration 只影响 --record，不将其误用于 --start；--record 缺失duration报错。
 --pick-display 只用于 --record，未指定时使用现有程序式主屏路径。

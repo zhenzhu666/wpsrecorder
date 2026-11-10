@@ -2,7 +2,7 @@
 
 **Input**: 本目录 spec.md、plan.md、research.md、data-model.md、contracts/cli.md；测试矩阵在 ../../docs/acceptance.md。
 
-**Prerequisites**: Phase 1 和 Phase 2 已明确通过用户验收。当前授权限 Phase 3 T005–T009，阶段技术结果与用户验收分别记录。
+**Prerequisites**: Phase 1 和 Phase 2 已明确通过用户验收。用户已验收 T009 并开始 Phase 4 T010–T013，阶段技术结果与用户验收分别记录。
 
 **Tests**: 用户要求 TDD。每个非平凡实现必须先运行前置测试确认失败，再最小实现、回归、记录命令与结果、小增量提交。
 任务采用 checkbox、连续 T 编号、故事标签和确切文件。
@@ -34,7 +34,7 @@
 
 Phase 9 的三个路由在交接前明确；交接后以 OpenSpec 的增量规范和任务承接阶段验收，不回写冻结的本文件。
 Phase 与产品里程碑不自动等同，远程推送仍遵循项目既有的完整里程碑条件。
-当前执行 Phase 3。阶段验收状态见根 PROJECT_WORKFLOW.md。
+当前执行 Phase 4。阶段验收状态见根 PROJECT_WORKFLOW.md。
 
 ## Phase 1: Setup
 
@@ -66,10 +66,12 @@ T009 按用户确认的本机正式 CLI 选择器路径完成技术验收。实�
 
 独立检查：AC-03、AC-06及录制回归。
 
-- [ ] T010 [US2] 在 tests/unit/timeline_test.cpp、tests/integration/test_audio.py 写双音/闪光、none/mic/system/mix、暂停3秒不入成品、设备失效与静音测试，先确认失败。
-- [ ] T011 [US2] 在 src/recording/audio_capture.cpp、src/recording/audio_mixer.cpp 接入WASAPI与重采样混音，单调时钟映射，运行T010并记录起中终同步实测及R4结果。
-- [ ] T012 [US2] 在 src/recording/session.cpp 完成0/3/5秒倒计时、有效时长和暂停切除；以AC-06验证10秒有效内容不含3秒暂停，不用墙钟累计。
-- [ ] T013 [US2] 先在 tests/acceptance/gui.md 写AC-04及关闭/异常退出后CLI接管步骤；在 src/gui/main_window.cpp 连接共享会话、状态计时、停止定位及关闭决策，不生成第二场录制。
+- [x] T010 [US2] 在 tests/unit/timeline_test.cpp、tests/integration/test_audio.py 写双音/闪光、none/mic/system/mix、暂停3秒不入成品、设备失效与静音测试，先确认失败。
+- [x] T011 [US2] 在 src/recording/audio_capture.cpp、src/recording/audio_mixer.cpp 接入WASAPI与重采样混音，单调时钟映射，运行T010并记录起中终同步实测及R4结果。
+- [x] T012 [US2] 在 src/recording/session.cpp 完成0/3/5秒倒计时、有效时长和暂停切除；以AC-06验证10秒有效内容不含3秒暂停，不用墙钟累计。
+- [x] T013 [US2] 先在 tests/acceptance/gui.md 写AC-04及关闭/异常退出后CLI接管步骤；在 src/gui/main_window.cpp 连接共享会话、状态计时、停止定位及关闭决策，不生成第二场录制。
+
+Phase 4 已完成合成音视频及 GUI/CLI 代表验证。R4 使用短合成样片，真实音频设备与十分钟漂移尚未验证。用户阶段验收待确认。
 
 ## Phase 5: User Story 3 - 范围、截图、设置 (P1)
 

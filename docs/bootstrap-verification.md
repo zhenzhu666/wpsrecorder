@@ -353,3 +353,11 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - ffprobe 核对 H.264、1280×720、15 fps、6.000 秒、90 帧。独立完整解码得到红色和绿色各 45 帧，全部四角标记通过。产物 SHA-256 为 `52ab3e5103215fc504f5eff60db53de3afc330b7bf26f325d59914821f9f2e70`。
 - 录制后全量 CTest 6/7，退出 8。唯一失败仍是程序式 WGC 窗口项的 `0x80070005`。排除该环境限制项后，核心回归 6/6，退出 0。按用户确认的本机正式 CLI 选择器口径，实际录制和核心回归已完成。其他 Windows 版本和 DPI 的 R3 兼容性尚未验证。
 - 样例及原始证据位于 `work/runs/phase3/t009-cli-picker/`，包括 `capture.mp4`、`capture.json`、`ffprobe-cli-display.json`、`cli-display.log` 及两份录制后回归日志。用户明确确认 T009 按选择器授权口径验收通过。确认后重新核对样片 SHA-256 并独立解码，90 帧的红绿与四角检查结果一致。项目停在 Phase 3。
+
+## Phase 4 音频时间线与共用会话
+
+- 2026-11-10 从 `a0f0766` 开始 T010–T013，沿用 Phase 3 的 MSVC、Qt 5.15.11 和 FFmpeg 构建。先跑新增用例，时间线缺少 `durationNs`、CLI 拒绝麦克风模式、GUI 可执行文件缺失，分别记录在 `timeline-red.log`、`audio-red.log` 和 `gui-red.log`。随后运行 `cmake --build work/build-phase3-clean --config Release --parallel 1 -- /nr:false`，构建通过。
+- 合成测试覆盖无音轨、麦克风、系统声音、混音、静音及模拟设备失败。代表样片 `audio/mix.mp4` 完整解码得到 150 帧、10.000 秒。3 秒暂停未进入成品，440 Hz 和 660 Hz 两路信号在第 0、5、9 秒与画面闪光对应。样片 SHA-256 见 `audio/audio.json`。
+- 离屏测试用正式 GUI 代码验证启动、暂停、继续和停止。关闭时选择继续录制及强制结束 GUI 后，CLI 均能看到帧数增长并停止录制，输出可解码。结果见 `gui/gui.json`。
+- 按 [复跑命令](build-phase4.md) 执行，Phase 4 专项 2/2 通过。全量 CTest 8/9，退出 8。唯一失败项 `phase3.wgc_test_window` 在本机程序式捕获时返回 `0x80070005`。原始证据均在 `work/runs/phase4/`。
+- 真实麦克风、系统回环和长时间同步未实测。Phase 4 技术验证完成，待用户验收。

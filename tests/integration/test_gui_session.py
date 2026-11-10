@@ -1,0 +1,68 @@
+"""The actual GUI widgets control the same worker that the CLI can take over."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+from test_recording import probe
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('gui', type=Path)
+    parser.add_argument('cli', type=Path)
+    parser.add_argument('ffmpeg', type=Path)
+    parser.add_argument('evidence', type=Path)
+    args = parser.parse_args()
+    args.evidence.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+    result = {}
+
+    def cli(*command):
+        return subprocess.run([str(args.cli), *command], capture_output=True, text=True, timeout=12)
+
+    with tempfile.TemporaryDirectory(dir=args.evidence) as scratch:
+        for mode in ('stop', 'keep', 'crash'):
+            output = Path(scratch) / f'{mode}.mp4'
+            gui = subprocess.Popen([str(args.gui), '--smoke', mode, str(output)], env=env,
+                                   stdout=subprocess.PIPE, text=True)
+            try:
+                assert gui.stdout.readline().strip() == 'gui_ready'
+                if mode == 'stop':
+                    assert gui.stdout.readline().strip() == 'gui_output_ready'
+                    assert gui.wait(timeout=10) == 0
+                    assert json.loads(cli('--status').stdout)['state'] == 'idle'
+                    streams = probe(args.ffmpeg / 'bin', output)['streams']
+                    assert len(streams) == 2 and int(streams[0]['nb_read_frames']) > 0
+                    result[mode] = dict(frames=int(streams[0]['nb_read_frames']), output_ready=True)
+                    continue
+                if mode == 'keep':
+                    assert gui.wait(timeout=10) == 0
+                else:
+                    gui.kill()
+                    gui.wait(timeout=5)
+                first = json.loads(cli('--status').stdout)
+                assert first['state'] == 'recording', first
+                time.sleep(0.25)
+                second = json.loads(cli('--status').stdout)
+                assert second['frames_written'] > first['frames_written']
+                assert cli('--start', '--output', str(output.with_name('second.mp4'))).returncode != 0
+                assert cli('--stop').returncode == 0
+                streams = probe(args.ffmpeg / 'bin', output)['streams']
+                assert len(streams) == 2 and int(streams[0]['nb_read_frames']) > 0
+                result[mode] = dict(frames_before=first['frames_written'], frames_after=second['frames_written'])
+            finally:
+                if gui.poll() is None:
+                    gui.kill()
+                    gui.wait(timeout=5)
+                gui.stdout.close()
+                cli('--stop')
+        assert json.loads(cli('--status').stdout)['state'] == 'idle'
+    (args.evidence / 'gui.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+    print(json.dumps(result))
+
+
+if __name__ == '__main__':
+    main()

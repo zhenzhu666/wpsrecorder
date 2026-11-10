@@ -37,15 +37,22 @@ Mp4Muxer::~Mp4Muxer() {
     }
 }
 
-QString Mp4Muxer::open(const QString& path, const AVCodecContext& codec) {
+QString Mp4Muxer::open(const QString& path, const AVCodecContext& video, const AVCodecContext* audio) {
     int result = avformat_alloc_output_context2(&format_, nullptr, "mp4", nullptr);
     if (result < 0) return ffmpegError("Create MP4 muxer", result);
-    stream_ = avformat_new_stream(format_, nullptr);
-    if (!stream_) return "Cannot allocate MP4 video stream";
-    stream_->time_base = codec.time_base;
-    stream_->avg_frame_rate = codec.framerate;
-    result = avcodec_parameters_from_context(stream_->codecpar, &codec);
-    if (result < 0) return ffmpegError("Copy encoder parameters", result);
+    const auto addStream = [&](const AVCodecContext& codec, AVStream*& stream) {
+        stream = avformat_new_stream(format_, nullptr);
+        if (!stream) return AVERROR(ENOMEM);
+        stream->time_base = codec.time_base;
+        stream->avg_frame_rate = codec.framerate;
+        return avcodec_parameters_from_context(stream->codecpar, &codec);
+    };
+    result = addStream(video, video_);
+    if (result < 0) return ffmpegError("Create MP4 video stream", result);
+    if (audio) {
+        result = addStream(*audio, audio_);
+        if (result < 0) return ffmpegError("Create MP4 audio stream", result);
+    }
     QString error;
     file_ = createOutputFile(path, error);
     if (!file_) return error;
@@ -64,9 +71,10 @@ QString Mp4Muxer::open(const QString& path, const AVCodecContext& codec) {
     return result < 0 ? ffmpegError("Write MP4 header", result) : QString();
 }
 
-QString Mp4Muxer::write(AVPacket* packet, AVRational timeBase) {
-    av_packet_rescale_ts(packet, timeBase, stream_->time_base);
-    packet->stream_index = stream_->index;
+QString Mp4Muxer::write(AVPacket* packet, AVRational timeBase, bool audio) {
+    const auto* stream = audio ? audio_ : video_;
+    av_packet_rescale_ts(packet, timeBase, stream->time_base);
+    packet->stream_index = stream->index;
     const int result = av_interleaved_write_frame(format_, packet);
     if (result < 0) return ffmpegError("Write MP4 packet", result);
     return io_->error < 0 ? ffmpegError("Write MP4 file", io_->error) : QString();

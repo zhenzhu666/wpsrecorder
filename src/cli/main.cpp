@@ -38,6 +38,7 @@ int main(int argc, char** argv) {
         {"stop", "Stop recording and finalize output"},
         {"status", "Print recording status as JSON"},
         {"duration", "Timed recording length", "seconds"},
+        {"countdown", "Delay before capture (0, 3 or 5 seconds)", "seconds", "0"},
         {"output", "Output file path", "file"},
         {"res", "Output resolution", "WxH", "1920x1080"},
         {"fps", "Output frame rate", "fps", "30"},
@@ -45,10 +46,16 @@ int main(int argc, char** argv) {
         {"audio", "Audio source", "source", "none"},
         {"worker-channel", "Internal startup channel", "name"},
     });
+    if (synthetic) {
+        parser.addOption(QCommandLineOption("pause"));
+        parser.addOption(QCommandLineOption("resume"));
+    }
     if (!parser.parse(app.arguments())) return error(parser.errorText());
     if (!parser.positionalArguments().isEmpty()) return error("Unexpected positional arguments");
     QString action;
-    for (const QString& name : {"version", "record", "start", "stop", "status"}) {
+    QStringList actions{"version", "record", "start", "stop", "status"};
+    if (synthetic) actions << "pause" << "resume";
+    for (const auto& name : actions) {
         if (!parser.isSet(name)) continue;
         if (!action.isEmpty()) return error("Choose exactly one action");
         action = name;
@@ -60,12 +67,13 @@ int main(int argc, char** argv) {
     }
     if (parser.isSet("worker-channel") && action != "start") return error("Invalid worker invocation");
     const bool pickDisplay = parser.isSet("pick-display");
-    if (pickDisplay && action != "record") return error("--pick-display requires --record");
+    if (pickDisplay && action != "record" && !parser.isSet("worker-channel"))
+        return error("--pick-display requires --record");
     if (action == "version") {
         QTextStream(stdout) << app.applicationVersion() << Qt::endl;
         return 0;
     }
-    if (action == "stop" || action == "status") {
+    if (action == "stop" || action == "status" || action == "pause" || action == "resume") {
         const QJsonObject reply = requestWorker(action.toLatin1());
         if (reply.contains("error")) return error(reply["error"].toString());
         if (action == "status")
@@ -74,6 +82,9 @@ int main(int argc, char** argv) {
     }
 
     RecordingOptions options;
+    bool countdownOk = false;
+    options.countdownSeconds = parser.value("countdown").toInt(&countdownOk);
+    if (!countdownOk) return error("Countdown must be 0, 3 or 5 seconds");
     if (action == "record") {
         if (!parser.isSet("duration")) return error("--record requires --duration");
         options.durationSeconds = parser.value("duration").toDouble();
@@ -96,6 +107,7 @@ int main(int argc, char** argv) {
     if (const QString invalid = validateOptions(options); !invalid.isEmpty()) return error(invalid);
     QStringList workerArgs{"--start", "--output", options.output, "--res", parser.value("res"),
                            "--fps", parser.value("fps"), "--audio", options.audio};
+    workerArgs << "--countdown" << QString::number(options.countdownSeconds);
     if (options.bitrateKbps) workerArgs << "--bitrate" << parser.value("bitrate");
     const QJsonObject reply = launchWorker(workerArgs);
     return reply.contains("error") ? error(reply["error"].toString()) : 0;

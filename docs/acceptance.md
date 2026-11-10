@@ -22,14 +22,14 @@ Phase 1仅完成依赖/参考格式/解码路径探针，结果在docs/bootstrap
 |---|---|---|---|---|
 | AC-01 / FR-001,FR-002 | 10秒合成动画，分别设置720p/1080p、15/30fps及两个码率档 | 画面变化/尺寸/帧率符合设置；无非法包，记录实得码率而非保证瞬时精确 | tests/integration/test_recording.py | 合成闭环与正式 CLI 选择器授权实录通过，程序式采集受本机权限限制 |
 | AC-02 / FR-003 | 四格式分别录制和另存，WAV从有声素材导出 | 逐格式容器正确、完整解码；WAV有音频且无视频轨，改后缀不算 | tests/integration/test_formats.py | 未运行 |
-| AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | 未运行 |
-| AC-04 / FR-007 | GUI开始、观察、停止、定位文件 | 状态/有效计时正确，收尾后定位实际生成文件 | tests/acceptance/gui.md | 未运行 |
+| AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | Phase 4 合成四种音源及双音闪光通过 |
+| AC-04 / FR-007 | GUI开始、观察、停止、定位文件 | 状态/有效计时正确，收尾后定位实际生成文件 | tests/acceptance/gui.md | Phase 4 合成 GUI 开始、停止与定位入口通过 |
 | AC-05 / FR-008,FR-009,FR-012 | 测试窗口移动缩放、矩形选区、鼠标移动 | 范围正确、指针位置正确；最小化提示暂停、关闭安全结束 | tests/acceptance/capture.md | 未运行 |
-| AC-06 / FR-010,FR-011 | 录5秒→暂停3秒→再录5秒；3/5秒倒计时 | 成品仅含两段有效内容，无暂停/倒计时；计时与内容一致 | tests/integration/test_timeline.py | 未运行 |
+| AC-06 / FR-010,FR-011 | 录5秒→暂停3秒→再录5秒；3/5秒倒计时 | 成品仅含两段有效内容，无暂停/倒计时；计时与内容一致 | tests/unit/timeline_test.cpp、tests/integration/test_audio.py | Phase 4 合成暂停样片 10.000 秒，倒计时与暂停排除 |
 | AC-07 / FR-013,FR-014 | 录制中/空闲截图、保存设置、重启 | 图片内容范围正确、不覆盖；配置值重启保留 | tests/acceptance/settings.md | 未运行 |
 | AC-08 / FR-015 | 四种自产视频逐一内置播放 | 播停、拖动、音量、0.5/1/2倍速、全屏均有效，无需系统额外解码包 | tests/acceptance/player.md | 未运行 |
 | AC-09 / FR-016..018 | 编号20秒素材；裁剪[2,8)，拆分[0,5)/[5,10)，逆序合并；混参数与缺音轨 | 区间、片段顺序和声音符合独立标记，源文件哈希不变；边界误差实测 | tests/integration/test_editing.py | 未运行 |
-| AC-10 / FR-019,FR-020 | 五命令、无后台、并发开始、重复停止、GUI关闭/异常退出后接管 | 返回码/单行JSON合法，最多一场录制；客户端退出后仍可控制，指标来自worker | tests/contract/test_cli.py | Phase 3 合成 CLI 控制通过，GUI 接管待验证 |
+| AC-10 / FR-019,FR-020 | 五命令、无后台、并发开始、重复停止、GUI关闭/异常退出后接管 | 返回码/单行JSON合法，最多一场录制；客户端退出后仍可控制，指标来自worker | tests/contract/test_cli.py | Phase 4 合成 GUI 继续后台和异常退出后 CLI 接管均通过 |
 | AC-11 / FR-021 | 无开发环境机器、干净PATH，安装运行 | GUI/CLI/四格式预览/录制导出成功，依赖齐全，不引用开发机路径 | tests/acceptance/package.md | 未运行 |
 | AC-12 / FR-022 | 同名文件、不可写路径、设备失效、受控写失败/中断 | 失败非零、不崩溃、不覆盖旧文件、不假报成品；逐格式恢复边界记录 | tests/integration/test_failures.py | 未运行 |
 | AC-13 / FR-023 | 1080p30连续至少600秒；初选20次启停 | 无崩溃；视频完整，实测帧标记/最长冻结/资源趋势，人工看听不卡顿 | tests/acceptance/soak.md | 未运行 |

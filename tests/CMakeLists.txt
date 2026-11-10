@@ -27,7 +27,7 @@ add_test(NAME phase1.dependency_lock_selection
         --qt-prefix "${VCPKG_INSTALLED_ROOT}")
 set_tests_properties(phase1.dependency_lock_selection PROPERTIES TIMEOUT 90)
 
-add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp)
+add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp unit/timeline_test.cpp)
 target_link_libraries(foundation_tests PRIVATE wpsrecorder_foundation GTest::gtest_main)
 set_target_properties(foundation_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 phase1_runtime(foundation_tests)
@@ -64,3 +64,15 @@ add_test(NAME phase3.cli_contract
         "$<TARGET_FILE:wpsrecorder_cli>" "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
         "${CMAKE_SOURCE_DIR}/../work/runs/phase3/cli")
 set_tests_properties(phase3.cli_contract PROPERTIES TIMEOUT 120)
+
+add_test(NAME phase4.audio_timeline
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_audio.py"
+        "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase4/audio")
+set_tests_properties(phase4.audio_timeline PROPERTIES TIMEOUT 100)
+
+add_test(NAME phase4.gui_session
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_gui_session.py"
+        "$<TARGET_FILE:gui_test_driver>" "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase4/gui")
+set_tests_properties(phase4.gui_session PROPERTIES TIMEOUT 50)
