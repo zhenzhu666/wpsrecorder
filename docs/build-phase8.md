@@ -11,6 +11,8 @@
 
 ## 本机补测
 
+复验可见倒计时使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-countdown-fix.zip`。解压后打开 `exe_cli/wpsrecorder.exe`，选择 **Window** 和一个新文件名，设 **Countdown (s)** 为 **3**。点 **Start** 并选记事本后，主界面应依次显示 **Recording starts in 3 s**、**2 s**、**1 s**。倒数结束才打开 Windows 授权，确认记事本后录制开始。点 **Stop** 检查成片，换一个文件名再用 **5** 重试。选择 **0** 会直接进入授权。
+
 用户复验录制页 **Browse…** 时，使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-browse-fix.zip`。打开新解压目录的 `exe_cli/wpsrecorder.exe`，在 **Video output** 旁点 **Browse…**，选择可写目录和一个新的 MP4 文件名。确认主窗口回填路径，再录制一个测试窗口并停止，核对生成文件能播放。此前本机用户已确认直接填路径录制、内置播放及剪辑导出可用。
 
 `tests/integration/test_native_soak.py` 通过已授权的 Windows 选择器录制专用合成窗口和系统回环，持续 600 秒。选择 **wpsrecorder Phase 8 synthetic stability window**，保持该窗口开启，暂停其他音频。脚本记录三个闪光和 880 Hz 测试音，保存活动截图，并将成片声画差减去同一 QPC 时钟下的参考声画差。闪光参考取绘制前和合成刷新后的时间范围，音频参考取独立 WASAPI 回环的起音样本。报告保留原始偏差、校准值和采样不确定性。 [WASAPI 时间戳说明](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudiocaptureclient-getbuffer) [DWM 刷新说明](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)

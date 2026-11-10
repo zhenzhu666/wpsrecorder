@@ -24,6 +24,22 @@ def main():
         return subprocess.run([str(args.cli), *command], capture_output=True, text=True, timeout=12)
 
     with tempfile.TemporaryDirectory(dir=args.evidence) as scratch:
+        for seconds in (3, 5):
+            output = Path(scratch) / f'countdown-{seconds}.mp4'
+            try:
+                countdown = subprocess.run([str(args.gui), '--countdown-smoke', str(seconds), str(output)],
+                                           env=env, capture_output=True, text=True, timeout=16)
+                assert countdown.returncode == 0, countdown
+                steps = countdown.stdout.splitlines()
+                assert steps[:-1] == [str(i) for i in range(seconds, 0, -1)], steps
+                label, elapsed = steps[-1].split()
+                assert label == 'recording' and seconds * 1000 <= int(elapsed) < (seconds + 2) * 1000
+                video = probe(args.ffmpeg / 'bin', output)['streams'][0]
+                assert 0 < int(video['nb_read_frames']) < 15, video
+                result[f'countdown-{seconds}'] = dict(visible=steps[:-1], recording_at_ms=int(elapsed))
+            finally:
+                if json.loads(cli('--status').stdout)['state'] == 'recording':
+                    cli('--stop')
         for mode in ('stop', 'keep', 'crash', 'failure'):
             output = Path(scratch) / f'{mode}.mp4'
             mode_env = dict(env, WPSRECORDER_TEST_AUDIO='device-lost') if mode == 'failure' else env

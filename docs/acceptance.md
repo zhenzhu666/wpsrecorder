@@ -25,7 +25,7 @@ Phase 1仅完成依赖/参考格式/解码路径探针，结果在docs/bootstrap
 | AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | Phase 4 合成四种音源、10 分钟双音闪光及真实麦克风和回环短测通过 |
 | AC-04 / FR-007 | GUI开始、观察、停止、定位文件 | 状态/有效计时正确，收尾后定位实际生成文件 | tests/acceptance/gui.md | Phase 4 合成 GUI 开始、停止与定位入口通过 |
 | AC-05 / FR-008,FR-009,FR-012 | 测试窗口移动缩放、矩形选区、鼠标移动 | 范围正确、指针位置正确；最小化提示暂停、关闭安全结束 | tests/acceptance/capture.md | Phase 5 真实窗口移动、缩放、最小化、恢复和关闭通过。选区与光标坐标用合成画面验证 |
-| AC-06 / FR-010,FR-011 | 录5秒→暂停3秒→再录5秒；3/5秒倒计时 | 成品仅含两段有效内容，无暂停/倒计时；计时与内容一致 | tests/unit/timeline_test.cpp、tests/integration/test_audio.py | Phase 4 合成暂停样片 10.000 秒，倒计时与暂停排除 |
+| AC-06 / FR-010,FR-011 | 录5秒→暂停3秒→再录5秒；3/5秒倒计时 | GUI 显示逐秒倒数；成品仅含两段有效内容，无暂停/倒计时 | tests/unit/timeline_test.cpp、tests/integration/test_audio.py、tests/integration/test_gui_session.py | 合成暂停样片 10.000 秒；Phase 8 GUI 两档可见倒数及录制延后自动验证通过，用户复验待回传 |
 | AC-07 / FR-013,FR-014 | 录制中/空闲截图、保存设置、重启 | 图片内容范围正确、不覆盖；配置值重启保留 | tests/acceptance/settings.md | Phase 5 合成录制中/空闲 PNG、防覆盖及 INI 写入重读通过。GUI 手工重启待复核 |
 | AC-08 / FR-015 | 四种自产视频逐一内置播放 | 播停、拖动、音量、0.5/1/2倍速、全屏均有效，无需系统额外解码包 | tests/acceptance/player.md、tests/integration/test_player.py | Phase 6 四格式定位、播放暂停、倍速、音量、全屏与 Qt PCM 输出通过 |
 | AC-09 / FR-016..018 | 编号20秒素材；裁剪[2,8)，拆分[0,5)/[5,10)，逆序合并；混参数与缺音轨 | 区间、片段顺序和声音符合独立标记，源文件哈希不变；边界误差实测 | tests/integration/test_editing.py | Phase 6 裁剪、拆分、逆序合并、无声段填充与源哈希检查通过 |
@@ -65,6 +65,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 - 最终 Release 构建退出 0，见 `calibrated-rebuild.log`。复跑 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，73.01 秒内通过 15/16 项，退出 8。新增的校准计算用例通过，唯一失败仍是本机程序式 WGC 窗口用例返回 `0x80070005`。见 `ctest-calibrated.log`。
 - 用户本机确认直接填写输出路径可以录制，内置回放和剪辑导出也正常。录制页 **Browse…** 在选择 OneDrive 桌面目标时由 Windows 保存弹窗报告权限不足。仅该入口改用 Qt 文件对话框选择路径，录像启动时继续执行目录写入校验及同名保护。新增测试触发实际按钮，检查中文文件名回填、默认 MP4 扩展名、选择时不提前创建成品、取消保留已选路径。修正前失败，修正后通过，见 `browse-red.log`、`browse-green.log`。用户随后确认修复版可通过 Browse 选路径，录制后的文件可保存并正常播放。
 - Browse 修正后 Release 构建、ZIP 校验、解压版 CLI 版本查询通过。解压 GUI 的 SHA256 与 Release 构建一致。全量 CTest 通过 15/16 项，唯一失败仍为本机程序式 WGC 窗口捕获 `0x80070005`。见 `browse-fix-build.log`、`browse-package.log`、`ctest-browse-fix.log`。
+- B6 可见倒计时先用真实 GUI 控件配合合成录制验证失败，旧版未显示数字。修正后状态区逐秒显示 3→2→1 或 5→4→3→2→1，倒数期间无暂存或成品文件，结束后才启动录制进程。专项测得进入录制分别为 3102 ms、5062 ms，停止后产物可解码。实际交互录制在倒数结束后进入 Windows 捕获授权，确认后才开始采集。见 `countdown-red.log`、`countdown-green.log`。
+- Release 构建与倒计时修复 ZIP 校验通过，解压 GUI 与构建产物 SHA256 一致，解压 CLI 输出版本 `0.0.1`。首轮全量回归的播放器退出 1，直接复跑四格式通过，随后全量复跑 15/16 通过，唯一失败仍为程序式 WGC `0x80070005`。见 `countdown-package.log`、`ctest-countdown.log`、`countdown-playback-direct.log`、`ctest-countdown-recheck.log`。
 - 首轮全量回归发现故障测试在本地控制服务就绪前调用状态查询。测试现等待首次暂存文件出现，并在等待中检查子进程存活。专项复跑通过，见 `ctest-gate.log` 和 `failures-recheck.log`。
 - 执行 `ctest --test-dir work/build-phase8 -C Release --output-on-failure`，71.77 秒内通过 14/15 项，退出 8。唯一失败为 `phase3.wgc_test_window`，程序式窗口捕获返回 `0x80070005`。最终证据见 `ctest-final.log`。
 - 独立 Windows 使用 Phase 7 交付 ZIP。用 [干净 Windows 验收入口](build-phase8.md) 回收 CLI 输出、二进制哈希及 GUI 播放和另存结果。原生 Spec Kit 前置和阶段边界检查通过，分别验证材料存在和闸门未被提前勾选。

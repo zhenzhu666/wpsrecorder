@@ -13,6 +13,8 @@
 #include <QtCore/QUrl>
 #include <QtGui/QCloseEvent>
 #ifdef WPSRECORDER_TEST_GUI
+#include <QtCore/QElapsedTimer>
+#include <QtCore/QRegularExpression>
 #include <QtGui/QMouseEvent>
 #endif
 #include <QtGui/QDesktopServices>
@@ -162,6 +164,39 @@ public:
     }
 
 #ifdef WPSRECORDER_TEST_GUI
+    void verifyCountdown(int seconds, const QString& output) {
+        countdown_.setCurrentText(QString::number(seconds));
+        auto* monitor = new QTimer(this);
+        QElapsedTimer elapsed;
+        elapsed.start();
+        connect(monitor, &QTimer::timeout, this,
+            [this, monitor, elapsed, output, seconds, next = seconds]() mutable {
+                const auto match = QRegularExpression("^Recording starts in ([1-5]) s$").match(state_.text());
+                if (match.hasMatch()) {
+                    const int visible = match.captured(1).toInt();
+                    if (visible == next) {
+                        QTextStream(stdout) << visible << Qt::endl;
+                        --next;
+                    } else if (visible != next + 1) {
+                        QCoreApplication::exit(1);
+                    }
+                    if (QFileInfo::exists(output) || QFileInfo::exists(partialOutputPath(output)))
+                        QCoreApplication::exit(1);
+                }
+                if (!recording()) return;
+                monitor->stop();
+                if (next || elapsed.elapsed() < seconds * 1000) {
+                    QTextStream(stderr) << "Missing visible countdown or recording started early" << Qt::endl;
+                    QCoreApplication::exit(1);
+                    return;
+                }
+                QTextStream(stdout) << "recording " << elapsed.elapsed() << Qt::endl;
+                stop(true);
+            });
+        monitor->start(20);
+        QTimer::singleShot(0, &start_, &QPushButton::click);
+    }
+
     int verifyBrowse(const QString& output) {
         bool usesQtDialog = false;
         const auto choose = [&](bool cancel) {
@@ -385,18 +420,43 @@ private:
             return;
         }
         const auto output = QDir::current().absoluteFilePath(path);
-        QStringList args{"--start", "--output", output,
-                         "--audio", audio_.currentData().toString(), "--countdown", countdown_.currentText()};
+        QStringList args{"--start", "--output", output, "--audio", audio_.currentData().toString()};
         if (synthetic) args << "--res" << "320x240" << "--fps" << "15";
         else args << "--res" << QString("%1x%2").arg(width_.value()).arg(height_.value())
                   << "--fps" << QString::number(fps_.value());
         if (!appendTarget(args)) return;
         message_.clear();
+        start_.setEnabled(false);
+        const int seconds = countdown_.currentText().toInt();
+        if (seconds == 0) {
+            launchRecording(args, output);
+            return;
+        }
+
+        busy_ = true;
+        state_.setText(tr("Recording starts in %1 s").arg(seconds));
+        auto* timer = new QTimer(this);
+        timer->setTimerType(Qt::PreciseTimer);
+        connect(timer, &QTimer::timeout, this, [this, timer, args, output, remaining = seconds]() mutable {
+            if (--remaining > 0) {
+                state_.setText(tr("Recording starts in %1 s").arg(remaining));
+                return;
+            }
+            timer->stop();
+            timer->deleteLater();
+            busy_ = false;
+            launchRecording(args, output);
+        });
+        timer->start(1000);
+    }
+
+    void launchRecording(const QStringList& args, const QString& output) {
         state_.setText(tr("Starting recording..."));
         const auto recorder = recorder_;
         submit([args, recorder] { return launchWorker(args, recorder); },
                [this, output](const QJsonObject& reply) {
                    if (reply["ready"].toBool()) activeOutput_ = output;
+                   else showView();
                    showErrorOrRefresh(reply);
                });
     }
@@ -509,6 +569,12 @@ int main(int argc, char** argv) {
 #ifdef WPSRECORDER_TEST_GUI
     if (args.size() == 2 && args[1] == "--region-smoke") return regionSmoke();
     if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
+    if (args.size() == 4 && args[1] == "--countdown-smoke") {
+        MainWindow window({}, args[3], args[3] + ".ini");
+        window.show();
+        window.verifyCountdown(args[2].toInt(), args[3]);
+        return app.exec();
+    }
     if (args.size() == 3 && args[1] == "--browse-smoke") {
         MainWindow window({}, {}, args[2] + ".ini");
         return window.verifyBrowse(args[2]);
