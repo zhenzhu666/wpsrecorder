@@ -369,4 +369,10 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - ffprobe 和 FFmpeg 完整解码得到视频 9000 帧、音频和容器各 600.000 秒。第 0、300、599 秒的 440 Hz 和 660 Hz 起始与闪光落在同一 10 ms 测量格。测量脚本先确认会拒绝旧 10 秒样片。数据、复核脚本与哈希在 `sync.json`、`check_sync.py`。本轮证据覆盖合成源时间线，真实设备时钟漂移待实测。
 - 普通 Windows 登录会话中，独立 STA 探针确认支持 WGC，`CreateForMonitor` 仍返回 `0x80070005`，未开启捕获会话。项目自带纯色窗口的 `CreateForWindow` 同样被拒。见 `direct-monitor.log`、`direct-window.log`。T009 已验收的 Windows 选择器路径仍是本机已验证的交互录制入口。 [Microsoft 屏幕捕获](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
 - 复跑 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure`，8/9 通过，退出 8。唯一失败为程序式 WGC 窗口项，原始结果见 `ctest.log`。
-- 真设备探针复用生产 WASAPI 采集模块，已构建，空参数退出 2。它只保存统计值。收到用户授权，待用户确认音频环境就绪后运行。 [Microsoft WASAPI 回环](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording)
+
+### Phase 4 真实音频设备短测
+
+- 2026-11-10，用户确认环境就绪后，在本机运行 `endpoint_probe.exe system <证据目录>/tone-660.wav` 和 `endpoint_probe.exe mic`。探针链接 Release 生产 WASAPI 采集与重采样模块，分别测试默认播放端点的回环和默认麦克风。只保存统计值。 [Microsoft WASAPI 回环](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording)
+- 系统回环播放 3 秒 660 Hz 测试音，读回 301 个音频包、144480 个重采样后的样本帧，660 Hz 幅度 0.0958807，退出 0。见 `system-endpoint.log`。
+- 麦克风初测信号很弱，峰值 0.000666411。提示用户在麦克风附近发声后，三个短窗均取得约 19.5 万个样本帧，峰值分别为 0.170467、0.241836、0.218278，均退出 0。见 `mic-endpoint.log` 和 `mic-stimulus.log`。
+- 两个真实音频端点的短时采集均通过。证据与探针源码在 `work/runs/phase4/followup-20261110-104448/`。真实双路混音和实际录屏的长时间同步待实测。
