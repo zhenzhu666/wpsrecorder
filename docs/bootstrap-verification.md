@@ -361,3 +361,12 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - 离屏测试用正式 GUI 代码验证启动、暂停、继续和停止。关闭时选择继续录制及强制结束 GUI 后，CLI 均能看到帧数增长并停止录制，输出可解码。结果见 `gui/gui.json`。
 - 按 [复跑命令](build-phase4.md) 执行，Phase 4 专项 2/2 通过。全量 CTest 8/9，退出 8。唯一失败项 `phase3.wgc_test_window` 在本机程序式捕获时返回 `0x80070005`。原始证据均在 `work/runs/phase4/`。
 - 真实麦克风、系统回环和长时间同步未实测。Phase 4 技术验证完成，待用户验收。
+
+### Phase 4 十分钟音画与 WGC 复测
+
+- 2026-11-10，使用 `0c29db4` 的 Release 产物，在 Windows 26H2 26300.9711 本地登录会话复测。证据在 `work/runs/phase4/followup-20261110-104448/`。
+- 执行 `cli_test_driver.exe --record --duration 600 --audio mix --output <证据目录>/synthetic-600s.mp4 --res 320x240 --fps 15`，退出 0。期间用同一驱动暂停 3 秒后继续，暂停前后两次状态均为 186.8308444 秒、2803 帧。受限执行环境拒绝创建命名管道，以上结果来自经审批的本地执行。
+- ffprobe 和 FFmpeg 完整解码得到视频 9000 帧、音频和容器各 600.000 秒。第 0、300、599 秒的 440 Hz 和 660 Hz 起始与闪光落在同一 10 ms 测量格。测量脚本先确认会拒绝旧 10 秒样片。数据、复核脚本与哈希在 `sync.json`、`check_sync.py`。本轮证据覆盖合成源时间线，真实设备时钟漂移待实测。
+- 普通 Windows 登录会话中，独立 STA 探针确认支持 WGC，`CreateForMonitor` 仍返回 `0x80070005`，未开启捕获会话。项目自带纯色窗口的 `CreateForWindow` 同样被拒。见 `direct-monitor.log`、`direct-window.log`。T009 已验收的 Windows 选择器路径仍是本机已验证的交互录制入口。 [Microsoft 屏幕捕获](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
+- 复跑 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure`，8/9 通过，退出 8。唯一失败为程序式 WGC 窗口项，原始结果见 `ctest.log`。
+- 真设备探针复用生产 WASAPI 采集模块，已构建，空参数退出 2。它只保存统计值。收到用户授权，待用户确认音频环境就绪后运行。 [Microsoft WASAPI 回环](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording)

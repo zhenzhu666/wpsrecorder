@@ -22,7 +22,7 @@ Phase 1仅完成依赖/参考格式/解码路径探针，结果在docs/bootstrap
 |---|---|---|---|---|
 | AC-01 / FR-001,FR-002 | 10秒合成动画，分别设置720p/1080p、15/30fps及两个码率档 | 画面变化/尺寸/帧率符合设置；无非法包，记录实得码率而非保证瞬时精确 | tests/integration/test_recording.py | 合成闭环与正式 CLI 选择器授权实录通过，程序式采集受本机权限限制 |
 | AC-02 / FR-003 | 四格式分别录制和另存，WAV从有声素材导出 | 逐格式容器正确、完整解码；WAV有音频且无视频轨，改后缀不算 | tests/integration/test_formats.py | 未运行 |
-| AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | Phase 4 合成四种音源及双音闪光通过 |
+| AC-03 / FR-004..006 | mic/system/mix/none，已知双测试音+闪光 | 音源选择正确，混音两源均存在，none无音轨；起中终核对同步/漂移 | tests/integration/test_audio.py | Phase 4 合成四种音源及 10 分钟双音闪光通过 |
 | AC-04 / FR-007 | GUI开始、观察、停止、定位文件 | 状态/有效计时正确，收尾后定位实际生成文件 | tests/acceptance/gui.md | Phase 4 合成 GUI 开始、停止与定位入口通过 |
 | AC-05 / FR-008,FR-009,FR-012 | 测试窗口移动缩放、矩形选区、鼠标移动 | 范围正确、指针位置正确；最小化提示暂停、关闭安全结束 | tests/acceptance/capture.md | 未运行 |
 | AC-06 / FR-010,FR-011 | 录5秒→暂停3秒→再录5秒；3/5秒倒计时 | 成品仅含两段有效内容，无暂停/倒计时；计时与内容一致 | tests/unit/timeline_test.cpp、tests/integration/test_audio.py | Phase 4 合成暂停样片 10.000 秒，倒计时与暂停排除 |
