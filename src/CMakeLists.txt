@@ -61,7 +61,7 @@ target_link_libraries(wpsrecorder_foundation PUBLIC Qt5::Core)
 target_include_directories(wpsrecorder_foundation PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(wpsrecorder_foundation PUBLIC /utf-8)
 
-add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp recording/audio_capture.cpp recording/audio_mixer.cpp recording/compositor.cpp recording/screenshot.cpp)
+add_library(wpsrecorder_recording STATIC recording/encoder.cpp recording/muxer.cpp recording/format_profile.cpp recording/audio_capture.cpp recording/audio_mixer.cpp recording/compositor.cpp recording/screenshot.cpp)
 target_link_libraries(wpsrecorder_recording PUBLIC wpsrecorder_foundation phase1_dependencies)
 
 cmake_host_system_information(RESULT windows_sdk QUERY WINDOWS_REGISTRY
@@ -69,7 +69,8 @@ cmake_host_system_information(RESULT windows_sdk QUERY WINDOWS_REGISTRY
 file(TO_CMAKE_PATH "${windows_sdk}" windows_sdk)
 find_path(CPPWINRT_INCLUDE NAMES winrt/Windows.Graphics.Capture.h
     PATHS "${windows_sdk}/Include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/cppwinrt" NO_DEFAULT_PATH REQUIRED)
-target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp)
+target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp
+    media/media_reader.cpp media/editor.cpp media/export_job.cpp media/player.cpp)
 target_include_directories(wpsrecorder_recording PRIVATE "${CPPWINRT_INCLUDE}")
 target_compile_definitions(wpsrecorder_recording PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi dwmapi ole32 windowsapp)
@@ -84,7 +85,7 @@ endfunction()
 add_recorder_cli(wpsrecorder_cli)
 
 function(add_recorder_gui target)
-    add_executable(${target} ${ARGN} gui/main_window.cpp gui/region_selector.cpp cli/control_channel.cpp)
+    add_executable(${target} ${ARGN} gui/main_window.cpp gui/region_selector.cpp gui/editor_widget.cpp cli/control_channel.cpp)
     target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(${target} PRIVATE wpsrecorder_recording advapi32 psapi)
     phase1_runtime(${target})

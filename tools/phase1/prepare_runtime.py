@@ -17,7 +17,7 @@ if not destination.is_relative_to(root / 'work'):
     raise SystemExit('Runtime staging is restricted to this project/work')
 search = [a.qt_prefix / 'bin', a.ffmpeg_root / 'bin']
 queue = [a.binary]
-for group in ('platforms', 'mediaservice'):
+for group in ('platforms', 'mediaservice', 'audio'):
     plugins = a.qt_prefix / 'plugins' / group
     selected = [plugins / 'qwindows.dll'] if group == 'platforms' else sorted(plugins.glob('*.dll'))
     for source in selected:

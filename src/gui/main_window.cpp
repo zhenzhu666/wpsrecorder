@@ -1,5 +1,6 @@
 #include "cli/control_channel.h"
 #include "gui/region_selector.h"
+#include "gui/editor_widget.h"
 #include "support/settings.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
@@ -13,6 +14,7 @@
 #include <QtGui/QDesktopServices>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QComboBox>
+#include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QHBoxLayout>
@@ -47,7 +49,7 @@ public:
         path->addWidget(&output_);
         auto* browse = new QPushButton(tr("Browse..."), this);
         path->addWidget(browse);
-        form->addRow(tr("MP4 output"), path);
+        form->addRow(tr("Video output"), path);
         auto* directory = new QHBoxLayout;
         directory->addWidget(&directory_);
         auto* chooseDirectory = new QPushButton(tr("Browse..."), this);
@@ -83,6 +85,7 @@ public:
         layout->addLayout(buttons);
         auto* extra = new QHBoxLayout;
         extra->addWidget(&screenshot_);
+        extra->addWidget(&media_);
         auto* save = new QPushButton(tr("Save settings"), this);
         extra->addWidget(save);
         layout->addLayout(extra);
@@ -117,9 +120,19 @@ public:
             message_.setText(error.isEmpty() ? tr("Settings saved") : error);
         });
         connect(&screenshot_, &QPushButton::clicked, this, [this] { screenshot(); });
+        connect(&media_, &QPushButton::clicked, this, [this] {
+            if (!busy_ && !recording())
+                showMediaEditor(this, QFileInfo::exists(lastOutput_) ? lastOutput_ : QString());
+        });
         connect(browse, &QPushButton::clicked, this, [this] {
-            const QString path = QFileDialog::getSaveFileName(this, tr("MP4 output"), output_.text(), tr("MP4 (*.mp4)"));
-            if (!path.isEmpty()) output_.setText(path);
+            QString selected;
+            auto path = QFileDialog::getSaveFileName(this, tr("Video output"), output_.text(),
+                tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
+                QFileDialog::DontConfirmOverwrite);
+            if (!path.isEmpty()) {
+                if (QFileInfo(path).suffix().isEmpty()) path += selected.section("*", -1).section(')', 0, 0);
+                output_.setText(path);
+            }
         });
         connect(&start_, &QPushButton::clicked, this, [this] { start(); });
         connect(&pause_, &QPushButton::clicked, this, [this] {
@@ -196,6 +209,7 @@ private:
         start_.setEnabled(!recording());
         pause_.setEnabled(recording() && !view_["targetMinimized"].toBool());
         target_.setEnabled(!recording());
+        media_.setEnabled(!recording());
         pause_.setText(view_["paused"].toBool() ? tr("Resume") : tr("Pause"));
         stop_.setEnabled(recording());
         locate_.setEnabled(!recording() && QFileInfo::exists(lastOutput_));
@@ -294,7 +308,7 @@ private:
         if (path.isEmpty() && !directory_.text().trimmed().isEmpty())
             path = QDir(directory_.text()).filePath("recording-" + QUuid::createUuid().toString(QUuid::Id128) + ".mp4");
         if (path.isEmpty()) {
-            message_.setText(tr("Choose an MP4 output path or set the default folder"));
+            message_.setText(tr("Choose a video output path or set the default folder"));
             return;
         }
         QStringList args{"--start", "--output", QDir::current().absoluteFilePath(path),
@@ -340,6 +354,7 @@ private:
     QLabel state_;
     QLabel message_;
     QPushButton screenshot_{tr("Screenshot")};
+    QPushButton media_{tr("Playback and editing")};
     QPushButton start_{tr("Start")};
     QPushButton pause_{tr("Pause")};
     QPushButton stop_{tr("Stop")};
@@ -355,11 +370,46 @@ private:
 };
 }
 
+#ifdef WPSRECORDER_TEST_GUI
+static int editorSmoke(const QString& source, const QString& output) {
+    bool clicked = false;
+    bool accepted = false;
+    QTimer timer;
+    QObject::connect(&timer, &QTimer::timeout, [&] {
+        auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dialog) return;
+        if (auto* chooser = qobject_cast<QFileDialog*>(dialog)) {
+            chooser->selectFile(output);
+            dialog->accept();
+        } else if (!clicked) {
+            auto* start = dialog->findChild<QDoubleSpinBox*>("editStart");
+            auto* end = dialog->findChild<QDoubleSpinBox*>("editEnd");
+            auto* button = dialog->findChild<QPushButton*>("editExport");
+            if (!start || !end || !button || !button->isEnabled()) return;
+            start->setValue(0.2);
+            end->setValue(0.8);
+            clicked = true;
+            QTimer::singleShot(0, button, &QPushButton::click);
+        } else if (auto* status = dialog->findChild<QLabel*>("editStatus")) {
+            accepted = status->text().startsWith("Saved 1") && QFileInfo::exists(output);
+            if (accepted) dialog->accept();
+        }
+    });
+    timer.start(15);
+    wpsrecorder::showMediaEditor(nullptr, source);
+    return accepted ? 0 : 1;
+}
+#endif
+
 int main(int argc, char** argv) {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+    if (synthetic) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     app.setApplicationName(synthetic ? "wpsrecorder-phase3-test" : "wpsrecorder");
     const auto args = app.arguments();
+#ifdef WPSRECORDER_TEST_GUI
+    if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
+#endif
     const bool smoke = synthetic && args.size() == 4 && args[1] == "--smoke";
     MainWindow window(smoke ? args[2] : QString(), smoke ? args[3] : QString());
     window.show();

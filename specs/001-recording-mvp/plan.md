@@ -89,7 +89,7 @@ delivery/       ZIP 暂存，忽略
 | 音频 | mic/system/mix、时间映射、重采样与混音 | WASAPI、swresample、avfilter |
 | 合成 | 缩放、鼠标、画笔、画中画、截图 | Qt Gui/QPainter、Qt Multimedia、swscale |
 | 编码封装 | 帧/包、PTS/DTS、交织、收尾 | avcodec、avformat、avutil |
-| 预览 | 四种自产视频及字幕覆盖 | 已依据R2选择FFmpeg解码+Qt输出；Phase 1仅证明解码/定位/图像交接，完整播放后续实施 |
+| 预览 | 四种自产视频及字幕覆盖 | 依据 R2 使用 FFmpeg 解码、Qt Widgets 显示及 QAudioOutput 输出 PCM |
 | 剪辑导出 | 精确区间、统一参数后合并、混音、烧录 | 共用 FFmpeg 处理与文件保护 |
 | 字幕/语音 | SRT 编辑、VAD/ASR、输入文本 TTS | Qt 数据模型、sherpa-onnx C/C++ 接口及模型 |
 | 支持/交付 | INI、指标、错误、安装依赖 | QSettings、Windows 统计、windeployqt；安装器待核对 |

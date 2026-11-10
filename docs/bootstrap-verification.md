@@ -385,3 +385,13 @@ Python实际为原有专用3.14.7解释器。单独重复并发时在work/runs/p
 - `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure` 共 10 项，9 项通过，基础目标 23 个用例通过。退出 8 的唯一失败为原程序式 WGC 窗口项，本机继续返回 `0x80070005`。原始输出见 `work/runs/phase5/ctest.log`。选择器路径使用 Windows 授权，窗口改尺寸时重建 WGC 帧池。 [Microsoft WGC 尺寸变化处理](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
 - 独立审查发现选择器元数据可能把同名同尺寸的窗口或同尺寸显示器误判为同一目标。用两个纯色窗口复现，修复前进入授权等待，测试 4 秒超时。修复后明确拒绝，未生成截图，复测脚本退出 0。证据见 `duplicate-red.log`、`duplicate-green.log`，再次构建见 `build-final-review.log`。显示器同尺寸的拒绝分支未在双屏实测。
 - 本轮使用真实窗口实录和合成选区，未在真实高 DPI 桌面逐像素复核框选和光标，也未手工复测 GUI 重启。Phase 5 技术交验待用户确认。
+
+## Phase 6 五格式播放与剪辑
+
+- 2026-11-10，从 `3be64f5` 开始 T017–T021。用户明确验收 Phase 5。沿用 Windows、MSVC 19.44、Qt 5.15.11、CMake 3.28.1 和项目 FFmpeg 依赖锁。先跑格式测试，旧版拒绝 MOV。剪辑区间和播放器驱动先因实现头文件缺失而失败。证据为 `formats-red.log`、`editing-red.log`、`player-red.log`。
+- 执行 `cmake --build work/build-phase3-clean --config Release --parallel 1 -- /nr:false`，Release 构建退出 0，见 `build-reviewed.log`。录制与导出共用编解码配置。MP4、MOV、FLV 为 H.264/AAC，AVI 为 MPEG-4 Part 2/PCM，WAV 只含 PCM 音轨。四种录制、五种导出均经 ffprobe 核对并由 FFmpeg 完整解码。无音轨 WAV 被拒绝且无输出。清单、样片和哈希见 `work/runs/formats/formats.json`。
+- 离屏驱动用真实播放器类打开四种录制视频。定位 0.25 秒后均为预期红色，暂停计时冻结，0.5×、1×、2×按顺序加速，音量和全屏切换通过。首次可显示图像但音频输出为零，定位到运行目录漏带 Qt 音频插件。补齐并记录哈希后，四格式均向本机音频输出写入 PCM，末尾 0.2 秒的设备处理计数均为 200000 微秒。结果见 `playback.json`。离屏 GUI 另存区间 [0.2,0.8) 得到 9 帧，原文件哈希未变。
+- 剪辑用已知颜色序列和测试音。裁剪 [2,8) 得到 60 帧，拆分 [0,5) 和 [5,10) 各 50 帧，逆序拼回后拼接不同尺寸、帧率且无音轨的素材，共 120 帧，尾段为静音。所有视频从零计时，颜色顺序与输入标记相符，源文件哈希不变。越界、无输出帧的区间和同名目标被拒绝。证据见 `editing/editing.json`。
+- 独立审查补测了三处边界。AVI 在 83.333 FPS 原报 MPEG-4 时间基超限，限定该编码器的有理数上限后完整解码通过。过短中间片段原来成功但丢画面，现在在创建文件前拒绝。44.1 kHz 转 48 kHz 的 0.25 秒 WAV 末尾原填零，排空重采样缓冲后 12000 个样本完整且末尾仍有原信号。手动暂停或定位会丢弃旧音频缓冲，正常播放到末尾会等待已送入设备的 PCM。相关失败证据见 `fractional-red.log`、`short-edit-red.log`、`resample-red.log` 与 `audio-output-red.log`。 [FFmpeg 编解码缓冲说明](https://ffmpeg.org/doxygen/trunk/avcodec_8h_source.html)
+- 全量回归复跑曾在 10 秒暂停用例偶发写出第 151 帧。定时写帧前加入截止边界检查后，旧用例精确通过 10.000 秒与 150 帧。最后执行 `ctest --test-dir work/build-phase3-clean -C Release --output-on-failure`，Phase 6 专项 3/3、全量 12/13，退出 8 的唯一失败仍是本机程序式 WGC `0x80070005`。证据为 `ctest-verified.log`、`build-timed.log`、`ctest-release.log`。中文和空格路径另存通过，完整解码 9 帧，源哈希不变，见 `unicode.log`。
+- 所有媒体是合成素材。本轮验证正常收尾、参数拒绝与源文件保护。逐格式强制中断恢复属于 T023，未实测。倍速会随采样速度改变音调。Phase 6 用户验收待确认。

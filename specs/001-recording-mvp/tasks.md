@@ -81,17 +81,19 @@ Phase 4 已完成合成音视频及 GUI/CLI 代表验证。R4 已补测 10 分�
 - [x] T015 [US3] 在 src/recording/video_capture.cpp、src/gui/region_selector.cpp 实现窗口/区域及明示异常策略，在 src/recording/compositor.cpp 校正光标位置，通过T014。
 - [x] T016 [US3] 在 tests/acceptance/settings.md 先写截图/重启/同名保护检查；在 src/support/settings.cpp、src/recording/screenshot.cpp 实现显式INI与截图，通过AC-07。
 
-Phase 5 完成 T014–T016 代表性技术验证。真实窗口选择器录制通过，合成测试覆盖选区、截图和设置。程序式 WGC 权限限制仍在，用户验收待确认。
+Phase 5 完成 T014–T016 代表性技术验证。真实窗口选择器录制通过，合成测试覆盖选区、截图和设置。程序式 WGC 权限限制仍在，用户已确认 Phase 5 验收通过。
 
 ## Phase 6: User Story 4 - 播放、剪辑、五格式 (P1)
 
 独立检查：AC-02、AC-08、AC-09；源文件哈希不变。
 
-- [ ] T017 [US4] 在 tests/integration/test_formats.py 写四视频录制/导出与WAV无视频轨断言、无音轨WAV报错，先失败；结果矩阵保存在 work/runs/formats/。
-- [ ] T018 [US4] 在 src/recording/format_profile.cpp、src/media/export_job.cpp 支持plan.md的格式组合和完整收尾/恢复路径，逐格式全解码，不将MP4结果外推，通过T017。
-- [ ] T019 [US4] 在 tests/acceptance/player.md 先写四格式播放/seek/音量/0.5-1-2倍速/全屏检查；依据R2在 src/media/player.cpp 只保留选定的一套后端，通过AC-08。
-- [ ] T020 [US4] 在 tests/unit/edit_ranges_test.cpp、tests/integration/test_editing.py 写[2,8)裁剪、[0,5)/[5,10)拆分、逆序合并、混参数/缺音轨/非法区间测试，确认失败。
-- [ ] T021 [US4] 在 src/media/editor.cpp、src/media/export_job.cpp 实现区间验证、时间归零、参数规范化与另存，在 src/gui/editor_widget.cpp 接入操作，通过T020及播放器回归。
+- [x] T017 [US4] 在 tests/integration/test_formats.py 写四视频录制/导出与WAV无视频轨断言、无音轨WAV报错，先失败；结果矩阵保存在 work/runs/formats/。
+- [x] T018 [US4] 在 src/recording/format_profile.cpp、src/media/export_job.cpp 支持plan.md的格式组合和完整收尾/恢复路径，逐格式全解码，不将MP4结果外推，通过T017。
+- [x] T019 [US4] 在 tests/acceptance/player.md 先写四格式播放/seek/音量/0.5-1-2倍速/全屏检查；依据R2在 src/media/player.cpp 只保留选定的一套后端，通过AC-08。
+- [x] T020 [US4] 在 tests/unit/edit_ranges_test.cpp、tests/integration/test_editing.py 写[2,8)裁剪、[0,5)/[5,10)拆分、逆序合并、混参数/缺音轨/非法区间测试，确认失败。
+- [x] T021 [US4] 在 src/media/editor.cpp、src/media/export_job.cpp 实现区间验证、时间归零、参数规范化与另存，在 src/gui/editor_widget.cpp 接入操作，通过T020及播放器回归。
+
+Phase 6 代表性验证覆盖四视频录制、五格式导出、内置播放器和三种剪辑。原始证据在 work/runs/formats/ 和 work/runs/phase6/，用户验收待确认。
 
 ## Phase 7: User Story 5 - 稳定、安装与基础交付 (P1)
 

@@ -27,7 +27,7 @@ add_test(NAME phase1.dependency_lock_selection
         --qt-prefix "${VCPKG_INSTALLED_ROOT}")
 set_tests_properties(phase1.dependency_lock_selection PROPERTIES TIMEOUT 90)
 
-add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp unit/timeline_test.cpp unit/coordinates_test.cpp unit/settings_test.cpp)
+add_executable(foundation_tests unit/options_test.cpp unit/session_test.cpp unit/output_file_test.cpp unit/timeline_test.cpp unit/coordinates_test.cpp unit/settings_test.cpp unit/edit_ranges_test.cpp)
 target_link_libraries(foundation_tests PRIVATE wpsrecorder_recording GTest::gtest_main)
 set_target_properties(foundation_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 phase1_runtime(foundation_tests)
@@ -82,3 +82,32 @@ add_test(NAME phase5.capture_scope
         "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
         "${CMAKE_SOURCE_DIR}/../work/runs/phase5/scope")
 set_tests_properties(phase5.capture_scope PROPERTIES TIMEOUT 65)
+
+add_executable(media_test_driver integration/media_driver.cpp)
+target_link_libraries(media_test_driver PRIVATE wpsrecorder_recording)
+set_target_properties(media_test_driver PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(media_test_driver)
+
+add_test(NAME phase6.formats
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_formats.py"
+        "$<TARGET_FILE:cli_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/formats" --media "$<TARGET_FILE:media_test_driver>")
+set_tests_properties(phase6.formats PROPERTIES TIMEOUT 100 FIXTURES_SETUP phase6_media)
+
+add_test(NAME phase6.editing
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_editing.py"
+        "$<TARGET_FILE:media_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase6/editing")
+set_tests_properties(phase6.editing PROPERTIES TIMEOUT 80)
+
+add_executable(playback_test_driver integration/playback_driver.cpp)
+target_link_libraries(playback_test_driver PRIVATE wpsrecorder_recording)
+set_target_properties(playback_test_driver PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+phase1_runtime(playback_test_driver)
+
+add_test(NAME phase6.playback
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/integration/test_player.py"
+        "$<TARGET_FILE:playback_test_driver>" "$<TARGET_FILE:gui_test_driver>" "${FFMPEG_ROOT}"
+        "${CMAKE_SOURCE_DIR}/../work/runs/formats"
+        "${CMAKE_SOURCE_DIR}/../work/runs/phase6/playback.json")
+set_tests_properties(phase6.playback PROPERTIES TIMEOUT 45 FIXTURES_REQUIRED phase6_media)

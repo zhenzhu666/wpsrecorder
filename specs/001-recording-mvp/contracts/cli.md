@@ -1,7 +1,7 @@
 # CLI 契约
 
 对外文件名为 wpsrecorder_cli.exe，评测运行目录为 bin/，ZIP 中为 exe_cli/。
-Phase 5 支持 MP4 的视频及可选 AAC 音轨，以及范围选择和 PNG 截图。
+Phase 6 支持 MP4、MOV、AVI、FLV 视频录制，以及范围选择和 PNG 截图。WAV 通过 GUI 纯音频导出。
 本地构建及安全复核见 [Phase 3 构建入口](../../../docs/build-phase3.md)。下列命令为最终评测目录的示例。
 
 ## 命令

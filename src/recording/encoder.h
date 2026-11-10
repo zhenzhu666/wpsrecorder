@@ -18,12 +18,14 @@ public:
     QString write(const QImage& image);
     QString writeAudio(const float* samples, int frames);
     QString finish();
-    int audioFrameSize() const { return audioCodec_ ? audioCodec_->frame_size : 0; }
+    int audioFrameSize() const { return audioBlockSize_; }
     qint64 framesWritten() const { return framesWritten_; }
 private:
-    QString openAudio();
+    QString openVideo(const RecordingOptions& options, AVCodecID codec);
+    QString openAudio(AVCodecID codec);
     QString encode(AVCodecContext* codec, AVFrame* frame, bool audio);
-    Mp4Muxer muxer_;
+    MediaMuxer muxer_;
+    int audioBlockSize_ = 0;
     AVCodecContext* codec_ = nullptr;
     AVFrame* frame_ = nullptr;
     AVCodecContext* audioCodec_ = nullptr;

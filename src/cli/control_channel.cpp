@@ -200,7 +200,6 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     if (mutexResult == ERROR_ALREADY_EXISTS) return failStartup("A recording session is already active");
 
     if (const QString error = validateOptions(options); !error.isEmpty()) return failStartup(error);
-    if (options.container != "mp4") return failStartup("Recording currently supports MP4");
     RecordingSession session;
     session.requestStart(options.countdownSeconds);
 
@@ -370,6 +369,10 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     QObject::connect(&timer, &QTimer::timeout, &server, [&] {
         if (options.durationSeconds && session.snapshot().durationNs / 1e9 >= *options.durationSeconds) {
             finish({});
+            return;
+        }
+        if (options.durationSeconds && submitted / options.fps >= *options.durationSeconds) {
+            schedule();
             return;
         }
         if (capture) {

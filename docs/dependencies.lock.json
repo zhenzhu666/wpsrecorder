@@ -310,6 +310,16 @@
     },
     {
       "root": "qt_gtest",
+      "path": "plugins/audio/qtaudio_wasapi.dll",
+      "sha256": "93ba91b6546137fde468d9815a25e806a2a6ec005d3f1a3e5b93cc8e8565d8fb"
+    },
+    {
+      "root": "qt_gtest",
+      "path": "plugins/audio/qtaudio_windows.dll",
+      "sha256": "87d215e96532e4c3061d6ef9fd10faf264ea416d844f9872b4f6e12a02b6a52b"
+    },
+    {
+      "root": "qt_gtest",
       "path": "plugins/mediaservice/dsengine.dll",
       "sha256": "9a78158903fa3fa4cc233d017bfaa42a814100e19c1939a69d0d4fe0ae177918"
     },

@@ -10,13 +10,14 @@ extern "C" {
 namespace wpsrecorder {
 QString ffmpegError(const char* operation, int result);
 
-class Mp4Muxer {
+class MediaMuxer {
 public:
-    Mp4Muxer() = default;
-    ~Mp4Muxer();
-    Mp4Muxer(const Mp4Muxer&) = delete;
-    Mp4Muxer& operator=(const Mp4Muxer&) = delete;
-    QString open(const QString& path, const AVCodecContext& video, const AVCodecContext* audio = nullptr);
+    MediaMuxer() = default;
+    ~MediaMuxer();
+    MediaMuxer(const MediaMuxer&) = delete;
+    MediaMuxer& operator=(const MediaMuxer&) = delete;
+    QString open(const QString& path, const char* container, const AVCodecContext* video,
+                 const AVCodecContext* audio);
     QString write(AVPacket* packet, AVRational timeBase, bool audio = false);
     QString finish();
 private:

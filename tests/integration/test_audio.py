@@ -125,7 +125,7 @@ def main():
                 subprocess.run([str(args.driver), '--stop'], cwd=scratch, capture_output=True, timeout=15)
                 recorder.communicate(timeout=5)
         result['mix'] = inspect(ff, output, 'mix')
-        assert abs(result['mix']['duration'] - 10) <= 1 / 15, result['mix']
+        assert result['mix']['duration'] == 10 and result['mix']['frames'] == 150, result['mix']
         output.replace(args.evidence / 'mix.mp4')
         (args.evidence / 'audio.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
         print(json.dumps(result))
