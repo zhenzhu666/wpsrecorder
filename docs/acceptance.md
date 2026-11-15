@@ -56,6 +56,7 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 强化 D 批使用当前 Release 的 `cli_test_driver.exe` 与 `tests/integration/test_soak.py --cycles` 复测 20 次合成录制启停，每次停止后状态均回到 `idle`。每个成品有 1–3 帧，全部通过 `ffmpeg -v error -xerror -i <文件> -f null -` 完整解码，无残留暂存文件。命令结果和逐文件哈希见 `hardening-d-cycles/run.log`、`hardening-d-cycles/decode.json`。同一轮强化回归的故障测试覆盖输出路径、设备忙与断开、写盘上限及状态查询超时后仍可停止。强制中断后 AVI 和 FLV 分别恢复 17 和 13 帧，MP4 和 MOV 仍无法直接重封装。故障明细见 `work/runs/phase7/failures/failures.json`。
 - 强化后的 Release 全量 CTest 通过 15/16，唯一失败为本机程序式窗口 WGC 的 `0x80070005`，见 `hardening-ctest.log`。首轮 DXGI 主屏长测在覆盖检查发现变化后停止，H.264/AAC 文件正常封装，时长 123.667 秒、3710 个视频帧。日志和状态采样见 `hardening-d-native-101542/`，该轮未达到十分钟门槛。复测夹具增加固定合成标记，用于核对实际画面。
 - 真机音源短测采集到系统测试音，GUI 使用的系统电平峰值为 0.197，成片 880 Hz 峰值为 0.246。麦克风成片峰值约 0.00045，低于测试线，该路待复测。原始结果见 `hardening-c-native-101252/native-region-mix.json`。
 
