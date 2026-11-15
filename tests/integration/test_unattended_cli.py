@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ('fixture', 'cli', 'ffmpeg', 'evidence'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--duration', type=int, choices=(3, 30), default=3)
     args = parser.parse_args()
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
@@ -29,6 +30,8 @@ def main():
     win.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
     assert win.GetSystemMetrics(80) == 1, 'Prepare one synthetic-only display'
     width, height = win.GetSystemMetrics(0), win.GetSystemMetrics(1)
+    scale = min(1920 / width, 1080 / height)
+    fit_width, fit_height = round(width * scale), round(height * scale)
     previous_pointer = wintypes.POINT()
     pointer = (width // 3, height // 3)
     moved_pointer = False
@@ -50,7 +53,7 @@ def main():
             child = subprocess.Popen([str(cli), *argv], cwd=evidence, stdout=sink,
                                      stderr=subprocess.STDOUT)
             try:
-                deadline = time.monotonic() + 15
+                deadline = time.monotonic() + (args.duration + 15 if argv[0] == '--record' else 15)
                 while child.poll() is None:
                     if guard:
                         covered()
@@ -72,8 +75,9 @@ def main():
         assert (video['codec_name'], video['width'], video['height']) == ('h264', 1920, 1080)
         assert video['avg_frame_rate'] == f'{expected_fps}/1'
         assert not output.with_suffix('.mp4.part').exists()
+        fit = f'crop={fit_width}:{fit_height},scale=16:16'
         decoded = fullscreen_samples(run(ff / 'ffmpeg.exe', '-v', 'error', '-xerror', '-i', output,
-                                        '-vf', 'scale=16:16', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'))
+                                        '-vf', fit, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'))
         frames = len(decoded) // 3
         red = sum(r > 140 and g < 90 and b < 90 for r, g, b in zip(decoded[::3], decoded[1::3], decoded[2::3]))
         green = sum(g > 140 and r < 90 and b < 90 for r, g, b in zip(decoded[::3], decoded[1::3], decoded[2::3]))
@@ -85,7 +89,8 @@ def main():
                             for i in range(0, len(cursor_crop), frame_bytes))
         assert cursor_frames >= 2, 'Expected the mouse pointer over the synthetic color'
         if timed:
-            assert frames == 90 and abs(float(info['format']['duration']) - 3) < 0.01
+            assert frames == args.duration * expected_fps
+            assert abs(float(info['format']['duration']) - args.duration) < 0.01
         results[name] = dict(frames=frames, red=red, green=green, cursor_frames=cursor_frames,
                              duration=float(info['format']['duration']), sha256=sha(output))
 
@@ -96,7 +101,7 @@ def main():
         moved_pointer = True
         idle = command('--status')
         assert idle['exit'] == 0 and json.loads(idle['output'])['state'] == 'idle'
-        timed = command('--record', '--duration', '3', '--output', 'timed.mp4',
+        timed = command('--record', '--duration', str(args.duration), '--output', 'timed.mp4',
                         '--res', '1920x1080', '--fps', '30')
         background_pending = True
         started = command('--start', '--output', 'background.mp4')

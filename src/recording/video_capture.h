@@ -15,6 +15,7 @@ public:
                        const std::function<QString()>& afterConsent = {});
     bool targetMinimized() const;
     bool targetClosed() const;
+    bool usesDesktopDuplication() const;
     QString openTestWindow(quintptr hwnd);
     QString openAuthorizedItem(const winrt::Windows::Graphics::Capture::GraphicsCaptureItem& item);
     // A null image with no error means WGC has not delivered a new frame.

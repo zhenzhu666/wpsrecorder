@@ -68,6 +68,8 @@ def main():
     for name in ('fixture', 'cli', 'ffmpeg', 'evidence'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
+    duration = 20 if args.check_levels else 12
+    system_cue = duration - 6
     args.evidence.mkdir(parents=True, exist_ok=True)
     output = (args.evidence / 'native-region-mix.mp4').resolve()
     cue = output.with_name('cue.wav')
@@ -84,11 +86,11 @@ def main():
     x, y = display_width // 16, display_height // 16
     pointer = (display_width // 8 - x + 30, 30)
     assert width > pointer[0] + 26 and height > 60
+    pipe = control_pipe() if args.check_levels else None
     fixture = subprocess.Popen([str(args.fixture), '--fixture-region'], stdout=subprocess.PIPE, text=True)
     recorder = None
     tone_at = None
     pointer_at = None
-    pipe = control_pipe() if args.check_levels else None
     levels = []
     previous = wintypes.POINT()
     moved = False
@@ -98,7 +100,7 @@ def main():
                   for py in (y, y + height // 2, y + height - 1)]
         with (args.evidence / 'cli.log').open('wb') as log:
             recorder = subprocess.Popen([str(args.cli), '--record', '--pick-target',
-                                         '--region', f'{x},{y},{width},{height}', '--duration', '12',
+                                         '--region', f'{x},{y},{width},{height}', '--duration', str(duration),
                                          '--res', f'{width}x{height}', '--fps', '30', '--audio', 'mix',
                                          '--output', str(output)], stdout=log, stderr=log)
             wait_for_consent_host(win, recorder)
@@ -108,7 +110,7 @@ def main():
                 time.sleep(0.08)
             assert stage.exists(), 'Recording did not start; see cli.log'
             startup_grace = time.monotonic() + 0.25
-            limit = time.monotonic() + 18
+            limit = time.monotonic() + duration + 6
             while recorder.poll() is None and time.monotonic() < limit:
                 if not fixture_covers_region(win, points, display_width // 8, display_height // 8):
                     assert time.monotonic() < startup_grace, 'Synthetic fixture pattern is obscured'
@@ -124,10 +126,10 @@ def main():
                                 sock.write(b'view\n')
                                 view = json.loads(sock.readline())
                             levels.append(dict(at=at, **view['audio_levels']))
-                        if at >= 6 and tone_at is None:
+                        if at >= system_cue and tone_at is None:
                             winsound.PlaySound(str(cue), winsound.SND_FILENAME | winsound.SND_ASYNC)
                             tone_at = at
-                        if at >= 8 and pointer_at is None:
+                        if at >= system_cue + 2 and pointer_at is None:
                             assert win.GetCursorPos(ctypes.byref(previous))
                             assert win.SetCursorPos(x + pointer[0], y + pointer[1])
                             pointer_at = at
@@ -173,7 +175,7 @@ def main():
     samples = array('f')
     samples.frombytes(run(ff / 'ffmpeg.exe', '-v', 'error', '-xerror', '-i', output,
                            '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'))
-    mic_peak = max(map(abs, samples[24000:264000]))
+    mic_peak = max(map(abs, samples[24000:round((system_cue - 0.5) * 48000)]))
     tone_peak = max(amplitude(samples, 880, i * 480, 480)
                     for i in range(round(tone_at * 100), round((tone_at + 0.8) * 100)))
     evidence = dict(region=[x, y, width, height], frames=frames, white_corner_frames=white_corner,
@@ -184,10 +186,10 @@ def main():
         evidence['view_samples'] = levels
     (args.evidence / 'native-region-mix.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
     print(json.dumps(evidence))
-    assert frames >= 359 and white_corner >= frames - 3 and red > 30 and green > 30
+    assert frames >= duration * 30 - 1 and white_corner >= frames - 3 and red > 30 and green > 30
     assert cursor_frames >= 3 and mic_peak > 0.006 and tone_peak > 0.004, evidence
     if args.check_levels:
-        assert max(item['mic'] for item in levels if 1 <= item['at'] < 5.5) > 0.006
+        assert max(item['mic'] for item in levels if 0.5 <= item['at'] < system_cue - 0.5) > 0.006
         assert max(item['system'] for item in levels if tone_at <= item['at'] < tone_at + 1.2) > 0.004
 
 

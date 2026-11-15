@@ -540,6 +540,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                         reply["paused"] = paused;
                         reply["output"] = options.output;
                         reply["targetMinimized"] = capture && capture->targetMinimized();
+                        if (capture) reply["capture_backend"] = capture->usesDesktopDuplication() ? "dxgi" : "wgc";
                         QJsonObject audioLevels;
                         const auto now = monotonicNanos();
                         for (int source = 0; source < int(sources.size()); ++source) {

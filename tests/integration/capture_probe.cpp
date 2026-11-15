@@ -114,9 +114,10 @@ int main(int argc, char** argv) {
     const bool fixtureRegion = checkCoverage || (args.size() == 2 && args[1] == "--fixture-region");
     const bool fixtureDisplay = fixtureRegion || (args.size() == 2 && args[1] == "--fixture-display");
     const bool fixtureWindow = args.size() == 2 && args[1] == "--fixture-window";
-    const bool fixtureSoak = args.size() == 3 && args[1] == "--fixture-soak";
+    const bool soakDisplay = args.size() == 3 && args[1] == "--fixture-soak-display";
+    const bool fixtureSoak = soakDisplay || (args.size() == 3 && args[1] == "--fixture-soak");
     const bool fixtureOnly = fixtureDisplay || fixtureWindow || fixtureSoak;
-    const bool fullscreen = fixtureDisplay || (args.size() == 3 && args[1] == "--picker-display");
+    const bool fullscreen = fixtureDisplay || soakDisplay || (args.size() == 3 && args[1] == "--picker-display");
     const bool picker = fullscreen || (args.size() == 3 && args[1] == "--picker");
     if (args.size() != 2 && !picker && !fixtureSoak) return 2;
     if (picker || fixtureOnly) {
@@ -169,8 +170,12 @@ int main(int argc, char** argv) {
             if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &primary)) return 2;
             const auto rect = primary.rcMonitor;
             SetWindowTextW(window, L"wpsrecorder Phase 8 synthetic stability window");
-            if (!SetWindowPos(window, HWND_TOP, rect.left, rect.top,
-                qMin<LONG>(1920, rect.right - rect.left), qMin<LONG>(1080, rect.bottom - rect.top), SWP_SHOWWINDOW)) return 2;
+            if (soakDisplay) {
+                if (!coverDisplay(window, *display, HWND_TOPMOST)) return 2;
+            } else if (!SetWindowPos(window, HWND_TOP, rect.left, rect.top,
+                qMin<LONG>(1920, rect.right - rect.left), qMin<LONG>(1080, rect.bottom - rect.top), SWP_SHOWWINDOW)) {
+                return 2;
+            }
             UpdateWindow(window);
             DwmFlush();
             RECT bounds{};

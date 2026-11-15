@@ -439,6 +439,8 @@ bool VideoCapture::targetClosed() const {
     return *impl_->closed || (impl_->targetWindow && !IsWindow(impl_->targetWindow));
 }
 
+bool VideoCapture::usesDesktopDuplication() const { return bool(impl_->duplication); }
+
 QString VideoCapture::openTestWindow(quintptr hwnd) {
     RecordingOptions options;
     options.target = "window";

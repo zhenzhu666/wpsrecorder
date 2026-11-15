@@ -99,6 +99,27 @@ void paintSoak(HWND window, HDC dc) {
             DeleteObject(brush);
         }
     }
+    if (GetPropW(window, L"T009Fullscreen")) {
+        const int shift = (phase / 90 % 2) * bounds.right / 2;
+        const RECT panel{shift + bounds.right / 16, bounds.bottom / 9,
+                         shift + bounds.right * 7 / 16, bounds.bottom / 3};
+        FillRect(dc, &panel, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+        for (int row = 0; row < 4; ++row) {
+            RECT line{panel.left + 8, panel.top + (int(phase % 48) + row * 48) * (panel.bottom - panel.top) / 192,
+                      panel.right - 8, panel.bottom};
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, RGB(255, 255, 255));
+            DrawTextW(dc, L"Synthetic scrolling content", -1, &line, DT_SINGLELINE | DT_NOPREFIX);
+        }
+        const HBRUSH sentinel = CreateSolidBrush(RGB(249, 239, 37));
+        for (const LONG x : {24L, bounds.right - 24}) {
+            for (const LONG y : {24L, bounds.bottom - 24}) {
+                const RECT badge{x - 8, y - 8, x + 8, y + 8};
+                FillRect(dc, &badge, sentinel);
+            }
+        }
+        DeleteObject(sentinel);
+    }
     const RECT marker{bounds.right * 7 / 16, bounds.bottom * 7 / 16,
                       bounds.right * 9 / 16, bounds.bottom * 9 / 16};
     const COLORREF color = tick < cueUntil ? RGB(255, 255, 255) :
