@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import time
 
-from test_recording import pixels, probe, sha
+from test_recording import pixels, probe, run, sha
 
 
 def main():
@@ -57,8 +57,21 @@ def main():
         verify(active, 20, 16)
         frames = verify(video, 40, 32)
         assert frames >= 5
+        square = scratch / 'square.mp4'
+        call('--record', '--duration', '1', '--region', '36,8,16,16', '--res', '64x36',
+             '--fps', '15', '--output', square)
+        stream = probe(ff, square)['streams'][0]
+        assert (stream['width'], stream['height']) == (64, 36), stream
+        rgb = run(ff / 'ffmpeg.exe', '-v', 'error', '-xerror', '-i', square,
+                  '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
+        def pixel(x, y):
+            index = (y * 64 + x) * 3
+            return rgb[index:index + 3]
+        assert max(pixel(3, 18)) < 20 and max(pixel(60, 18)) < 20, 'Square region was stretched'
+        assert pixel(32, 18)[1] > 140 and pixel(32, 18)[0] < 90
         result = dict(region=[36, 8, 20, 16], png_size=[20, 16], output_size=[40, 32],
-                      decoded_video_frames=frames, png_sha256=before, overwrite_rejected=True)
+                      decoded_video_frames=frames, png_sha256=before, overwrite_rejected=True,
+                      square_in_wide_canvas=True)
         for path in (idle, active, video):
             path.replace(args.evidence / path.name)
         (args.evidence / 'scope.json').write_text(json.dumps(result, indent=2), encoding='utf-8')

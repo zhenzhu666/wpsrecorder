@@ -23,3 +23,23 @@ TEST(CaptureCoordinates, CropKeepsCursorRelativeToRegionAndWindowFitsCanvas) {
     EXPECT_EQ(fitted.pixelColor(5, 4), QColor(Qt::white));
     EXPECT_EQ(fitted.pixelColor(0, 0), QColor(Qt::black));
 }
+
+TEST(CaptureCoordinates, PortraitAndSquareSourcesKeepTheirShapeOnWideCanvas) {
+    QImage portrait(4, 8, QImage::Format_RGB32);
+    portrait.fill(Qt::green);
+    const auto fitted = composeFrame(portrait, {}, QSize(16, 8));
+    EXPECT_EQ(fitted.pixelColor(5, 4), QColor(Qt::black));
+    EXPECT_EQ(fitted.pixelColor(6, 4), QColor(Qt::green));
+    EXPECT_EQ(fitted.pixelColor(9, 4), QColor(Qt::green));
+    EXPECT_EQ(fitted.pixelColor(10, 4), QColor(Qt::black));
+    EXPECT_EQ(composeFrame(portrait, {}, portrait.size()), portrait);
+
+    portrait.fill(Qt::red);
+    for (int y = 2; y < 6; ++y)
+        for (int x = 0; x < 4; ++x) portrait.setPixelColor(x, y, Qt::green);
+    const auto cropped = composeFrame(portrait, QRect(0, 2, 4, 4), QSize(16, 8));
+    EXPECT_EQ(cropped.pixelColor(3, 4), QColor(Qt::black));
+    EXPECT_EQ(cropped.pixelColor(4, 0), QColor(Qt::green));
+    EXPECT_EQ(cropped.pixelColor(11, 7), QColor(Qt::green));
+    EXPECT_EQ(cropped.pixelColor(12, 4), QColor(Qt::black));
+}

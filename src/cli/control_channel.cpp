@@ -116,7 +116,7 @@ QString readFirstFrame(VideoCapture& capture, const RecordingOptions& options, Q
 }
 
 QImage syntheticFrame(const RecordingOptions& options, QRgb fill) {
-    QImage image(options.target == "region" ? QSize(64, 48) : QSize(32, 32), QImage::Format_RGB32);
+    QImage image(options.target == "region" ? QSize(64, 48) : QSize(32, 24), QImage::Format_RGB32);
     image.fill(fill);
     if (options.target == "region") {
         for (int y = 0; y < image.height(); ++y)
@@ -287,7 +287,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         frame.fill(Qt::white);
     }
 
-    const QSize canvas = options.target == "window" ? QSize(options.width, options.height) : QSize();
+    const QSize canvas(options.width, options.height);
     const auto videoFrame = [&] { return composeFrame(frame, options.region, canvas); };
     auto firstFrame = videoFrame();
     if (firstFrame.isNull()) return failStartup("Capture region lies outside the source");
