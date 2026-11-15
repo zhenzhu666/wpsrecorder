@@ -10,7 +10,7 @@ import time
 import winsound
 
 from test_audio import amplitude
-from test_native_soak import write_cue
+from test_native_soak import control_pipe, write_cue
 from test_recording import probe, run, sha
 
 
@@ -64,6 +64,7 @@ def fixture_covers_region(win, points, white_right, white_bottom):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument('--check-levels', action='store_true')
     for name in ('fixture', 'cli', 'ffmpeg', 'evidence'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
@@ -87,6 +88,8 @@ def main():
     recorder = None
     tone_at = None
     pointer_at = None
+    pipe = control_pipe() if args.check_levels else None
+    levels = []
     previous = wintypes.POINT()
     moved = False
     try:
@@ -116,6 +119,11 @@ def main():
                     status = json.loads(reply.stdout)
                     if status['state'] == 'recording':
                         at = status['duration_sec']
+                        if pipe:
+                            with open(pipe, 'r+b', buffering=0) as sock:
+                                sock.write(b'view\n')
+                                view = json.loads(sock.readline())
+                            levels.append(dict(at=at, **view['audio_levels']))
                         if at >= 6 and tone_at is None:
                             winsound.PlaySound(str(cue), winsound.SND_FILENAME | winsound.SND_ASYNC)
                             tone_at = at
@@ -172,10 +180,15 @@ def main():
                     red_frames=red, green_frames=green, cursor_frames=cursor_frames,
                     mic_peak_before_system_cue=mic_peak, system_tone_peak=tone_peak,
                     tone_at=tone_at, pointer_at=pointer_at, media_sha256=sha(output), cue_sha256=sha(cue))
+    if args.check_levels:
+        evidence['view_samples'] = levels
     (args.evidence / 'native-region-mix.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
     print(json.dumps(evidence))
     assert frames >= 359 and white_corner >= frames - 3 and red > 30 and green > 30
     assert cursor_frames >= 3 and mic_peak > 0.006 and tone_peak > 0.004, evidence
+    if args.check_levels:
+        assert max(item['mic'] for item in levels if 1 <= item['at'] < 5.5) > 0.006
+        assert max(item['system'] for item in levels if tone_at <= item['at'] < tone_at + 1.2) > 0.004
 
 
 if __name__ == '__main__':

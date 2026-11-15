@@ -74,6 +74,32 @@ def main():
 
         video = ('--res', '320x240', '--fps', '15')
         result = {}
+        for mode, expected in (('none', (None, None)), ('mic', (True, None)),
+                               ('system', (None, True)), ('silent', (False, False)),
+                               ('mic-only', (True, False)), ('system-only', (False, True))):
+            output = scratch / f'levels-{mode}.mp4'
+            audio = 'mix' if '-' in mode or mode == 'silent' else mode
+            call('--start', '--audio', audio, '--output', output, *video, mode=mode)
+            try:
+                time.sleep(0.25)
+                levels = json.loads(call('--view').stdout)['audio_levels']
+                for key, active in zip(('mic', 'system'), expected):
+                    value = levels[key]
+                    assert (value is None) if active is None else (value > 0.03 if active else value == 0), levels
+                assert 'audio_levels' not in json.loads(call('--status').stdout)
+                call('--pause')
+                paused = json.loads(call('--view').stdout)
+                assert paused['paused'] and all(value in (None, 0) for value in paused['audio_levels'].values())
+                call('--resume')
+                time.sleep(0.25)
+                resumed = json.loads(call('--view').stdout)
+                assert not resumed['paused']
+                for key, value in levels.items():
+                    after = resumed['audio_levels'][key]
+                    assert (after is None) if value is None else (after > 0.03 if value > 0 else after == 0), resumed
+            finally:
+                call('--stop')
+            result[f'levels-{mode}'] = levels
         for mode in ('none', 'mic', 'system'):
             output = scratch / f'{mode}.mp4'
             call('--record', '--duration', '2', '--audio', mode, '--output', output, *video)

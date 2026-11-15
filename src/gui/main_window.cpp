@@ -28,6 +28,7 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QProgressBar>
 #include <QtWidgets/QSpinBox>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
@@ -88,6 +89,8 @@ public:
         countdown_.addItems({"0", "3", "5"});
         form->addRow(tr("Audio"), &audio_);
         form->addRow(tr("Countdown (s)"), &countdown_);
+        form->addRow(tr("Microphone level"), &micLevel_);
+        form->addRow(tr("System audio level"), &systemLevel_);
         layout->addLayout(form);
         layout->addWidget(&state_);
         layout->addWidget(&message_);
@@ -362,6 +365,17 @@ private:
             : tr("Idle"));
         if (view_["targetMinimized"].toBool())
             state_.setText(tr("Capture window minimized. Restore it, then click Resume."));
+        const auto levels = view_["audio_levels"].toObject();
+        const auto showLevel = [&](QProgressBar& bar, const char* channel) {
+            const auto level = levels[channel];
+            bar.setValue(qRound(100 * level.toDouble()));
+            if (!recording()) bar.setFormat(tr("Idle"));
+            else if (level.isNull() || level.isUndefined()) bar.setFormat(tr("Off"));
+            else if (view_["paused"].toBool()) bar.setFormat(tr("Paused"));
+            else bar.setFormat(bar.value() ? QStringLiteral("%p%") : tr("No signal"));
+        };
+        showLevel(micLevel_, "mic");
+        showLevel(systemLevel_, "system");
     }
 
     void showErrorOrRefresh(const QJsonObject& reply) {
@@ -551,6 +565,7 @@ private:
     QComboBox target_;
     QComboBox audio_;
     QComboBox countdown_;
+    QProgressBar micLevel_, systemLevel_;
     QLabel state_;
     QLabel message_;
     QPushButton screenshot_{tr("Screenshot")};

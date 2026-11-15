@@ -59,12 +59,13 @@ int main(int argc, char** argv) {
         parser.addOption(QCommandLineOption("pause"));
         parser.addOption(QCommandLineOption("resume"));
         parser.addOption(QCommandLineOption("active-shot"));
+        parser.addOption(QCommandLineOption("view"));
     }
     if (!parser.parse(app.arguments())) return error(parser.errorText());
     if (!parser.positionalArguments().isEmpty()) return error("Unexpected positional arguments");
     QString action;
     QStringList actions{"version", "record", "start", "stop", "status", "snapshot"};
-    if (synthetic) actions << "pause" << "resume" << "active-shot";
+    if (synthetic) actions << "pause" << "resume" << "active-shot" << "view";
     for (const auto& name : actions) {
         if (!parser.isSet(name)) continue;
         if (!action.isEmpty()) return error("Choose exactly one action");
@@ -83,10 +84,10 @@ int main(int argc, char** argv) {
         QTextStream(stdout) << app.applicationVersion() << Qt::endl;
         return 0;
     }
-    if (action == "stop" || action == "status" || action == "pause" || action == "resume") {
+    if (action == "stop" || action == "status" || action == "pause" || action == "resume" || action == "view") {
         const QJsonObject reply = requestWorker(action.toLatin1());
         if (reply.contains("error")) return error(reply["error"].toString());
-        if (action == "status")
+        if (action == "status" || action == "view")
             QTextStream(stdout) << QJsonDocument(reply).toJson(QJsonDocument::Compact) << Qt::endl;
         return 0;
     }

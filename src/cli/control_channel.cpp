@@ -305,6 +305,18 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
     qint64 spanMediaNs = 0;
     session.markRecording(spanStartNs);
     AudioMixer mixer;
+    constexpr qint64 levelHoldNs = 500000000;
+    struct InputLevel { float peak = 0; qint64 updatedNs = 0; };
+    std::array<InputLevel, 2> levels{};
+    const auto observeLevel = [&](int source, const float* samples, int frames) {
+        float peak = 0;
+        for (int channelSample = 0; channelSample < frames * audioChannels; ++channelSample)
+            peak = qMax(peak, std::abs(samples[channelSample]));
+        const auto now = monotonicNanos();
+        auto& level = levels[source];
+        if (peak >= level.peak || now - level.updatedNs >= levelHoldNs)
+            level = {qMin(peak, 1.0f), now};
+    };
     const auto sampleAt = [](qint64 ns) { return qRound64(ns * (audioRate / 1e9)); };
     const auto collectAudio = [&](qint64 now) -> QString {
         const auto end = sampleAt(spanMediaNs + now - spanStartNs);
@@ -315,8 +327,12 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                 const auto first = sampleAt(spanMediaNs + timestamp - spanStartNs);
                 const auto begin = qMax(first, spanStart);
                 const auto limit = qMin(first + count, end);
-                if (limit > begin)
-                    mixer.push(i, begin, samples + (begin - first) * audioChannels, int(limit - begin));
+                if (limit > begin) {
+                    const auto* active = samples + (begin - first) * audioChannels;
+                    const int frames = int(limit - begin);
+                    observeLevel(i, active, frames);
+                    mixer.push(i, begin, active, frames);
+                }
             });
             if (!error.isEmpty()) return error;
         }
@@ -335,6 +351,8 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                 std::vector<float> tone(size_t(frames) * audioChannels);
                 for (int source = 0; source < int(sources.size()); ++source) {
                     if (!sources[source]) continue;
+                    if ((source == 0 && testAudio == "system-only") ||
+                        (source == 1 && testAudio == "mic-only")) continue;
                     const double step = (source == 0 ? 440.0 : 660.0) * 6.283185307179586 / audioRate;
                     for (int i = 0; i < frames; ++i) {
                         const auto sample = mixer.position() + i;
@@ -342,6 +360,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                         tone[i * 2] = tone[i * 2 + 1] = gain * float(std::sin(sample * step));
                     }
                     mixer.push(source, mixer.position(), tone.data(), frames);
+                    observeLevel(source, tone.data(), frames);
                 }
             }
             const auto samples = mixer.take(frames);
@@ -393,6 +412,7 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
         const auto now = monotonicNanos();
         QString error = collectAudio(now);
         session.pause(now);
+        levels = {};
         audioTimer.stop();
         timer.stop();
         for (auto& input : inputs)
@@ -516,9 +536,18 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
                     reply = status("recording", seconds, writer.framesWritten(),
                                    memory.WorkingSetSize / 1048576.0, qBound(0.0, percent, 100.0));
                     if (command == "view\n") {
-                        reply["paused"] = session.snapshot().state == SessionState::Paused;
+                        const bool paused = session.snapshot().state == SessionState::Paused;
+                        reply["paused"] = paused;
                         reply["output"] = options.output;
                         reply["targetMinimized"] = capture && capture->targetMinimized();
+                        QJsonObject audioLevels;
+                        const auto now = monotonicNanos();
+                        for (int source = 0; source < int(sources.size()); ++source) {
+                            const auto& level = levels[source];
+                            audioLevels[source == 0 ? "mic" : "system"] = !sources[source] ? QJsonValue()
+                                : QJsonValue(!paused && now - level.updatedNs < levelHoldNs ? double(level.peak) : 0.0);
+                        }
+                        reply["audio_levels"] = audioLevels;
                     }
                 } else {
                     reply = failure("Invalid command or no active recording");
