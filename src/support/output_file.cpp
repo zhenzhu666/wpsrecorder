@@ -18,9 +18,11 @@ QString validateOutputPath(const QString& path) {
             reserved.match(leaf.section('.', 0, 0).trimmed().toUpper()).hasMatch())
         return "Invalid Windows output filename";
     const QFileInfo info(QDir::cleanPath(normalized));
-    if (info.exists() || info.isSymLink()) return "Output already exists; refusing to overwrite";
+    if (info.exists() || info.isSymLink())
+        return "Output already exists; refusing to overwrite. Choose a new filename.";
     const QFileInfo parent(info.absolutePath());
-    if (!parent.exists() || !parent.isDir() || !parent.isWritable()) return "Output directory is missing or not writable";
+    if (!parent.exists() || !parent.isDir() || !parent.isWritable())
+        return "Output directory is missing or not writable. Choose an existing writable folder.";
     return {};
 }
 

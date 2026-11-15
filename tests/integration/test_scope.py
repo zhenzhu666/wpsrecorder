@@ -57,6 +57,15 @@ def main():
         verify(active, 20, 16)
         frames = verify(video, 40, 32)
         assert frames >= 5
+        pending = scratch / '待保存 截图.png'
+        partial = pending.with_suffix('.png.part')
+        partial.write_bytes(b'existing partial')
+        call('--snapshot', *region, '--output', pending, success=False)
+        assert not pending.exists() and partial.read_bytes() == b'existing partial'
+        partial.unlink()
+        call('--snapshot', *region, '--output', pending)
+        assert verify(pending, 20, 16) == 1 and not partial.exists()
+        call('--snapshot', *region, '--output', scratch / 'missing' / 'shot.png', success=False)
         square = scratch / 'square.mp4'
         call('--record', '--duration', '1', '--region', '36,8,16,16', '--res', '64x36',
              '--fps', '15', '--output', square)

@@ -56,6 +56,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 强化 B 批复现方形选区被拉伸，以及截图忽略既有暂存文件。统一录制画布为先裁切、再等比缩放和补黑，截图保留采集尺寸。几何专项 2/2 通过，见 `hardening-b-red.log`、`hardening-b-geometry.log`。录像、截图、导出使用 Qt 保存对话框，增加同名和目录错误指引。PNG 改为同目录独占暂存和原子发布，剪辑界面可定位最后成功导出的文件。保存回归 8/8 通过，覆盖中文和空格路径、暂存冲突、同名保护、缺失目录、剪辑以及既有故障用例。见 `hardening-b-save-tests.log`。真机 GUI 复验纳入最终集中验收。
+
 - 强化 A 批先用合成录制复现 GUI 在授权前显示倒数。修正后先校验路径和参数，授权后由录制进程驱动倒数，界面支持取消和重试。Release 构建成功。专项覆盖 0、3、5 秒、倒数取消重试、授权取消与超时、同名文件和缺失目录。执行 `ctest --test-dir work/build-phase8 -C Release -R '^(phase4.gui_session|phase3.cli_contract|phase4.audio_timeline)$' --output-on-failure`，3/3 通过。见 `hardening-a-red.log`、`hardening-a-tests.log`。真机 GUI 复验留待强化完成后集中进行。
 
 - 环境沿用 MSVC 19.44、Qt 5.15.11 及 FFmpeg 依赖锁。Git 2.55.0.windows.5，CMake/CTest 3.28.1。Release 构建见 `work/runs/phase8/build-rechecked.log`。GUI 设置检查先因缺少测试入口失败，再以专用驱动通过真实框选、保存及重启读取，见 `settings-red.log` 和 `settings/gui-settings.json`。

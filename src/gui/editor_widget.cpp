@@ -6,6 +6,8 @@
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QThread>
+#include <QtCore/QUrl>
+#include <QtGui/QDesktopServices>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QFormLayout>
@@ -58,11 +60,17 @@ public:
         for (auto* button : {up, down, remove, merge}) order->addWidget(button);
         editor->addLayout(order);
         layout->addWidget(&status_);
+        layout->addWidget(&locate_);
+        locate_.setEnabled(false);
+        connect(&locate_, &QPushButton::clicked, this, [this] {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(lastExport_).absolutePath()));
+        });
         editing_.setEnabled(false);
         start_.setObjectName("editStart");
         end_.setObjectName("editEnd");
         trim->setObjectName("editExport");
         status_.setObjectName("editStatus");
+        locate_.setObjectName("editLocate");
 
         connect(open, &QPushButton::clicked, this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, tr("Open video"), player_.path(),
@@ -168,7 +176,8 @@ private:
         const QString wav = tr("WAV audio (*.wav)");
         QString selected = mp4;
         QString path = QFileDialog::getSaveFileName(this, tr("Save as new media"), initial,
-            QStringList{mp4, mov, avi, flv, wav}.join(";;"), &selected, QFileDialog::DontConfirmOverwrite);
+            QStringList{mp4, mov, avi, flv, wav}.join(";;"), &selected,
+            QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
         if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
             path += selected == mov ? ".mov" : selected == avi ? ".avi" : selected == flv ? ".flv" :
                     selected == wav ? ".wav" : ".mp4";
@@ -189,6 +198,7 @@ private:
             }
         }
         busy_ = true;
+        locate_.setEnabled(false);
         player_.pause();
         player_.setEnabled(false);
         editing_.setEnabled(false);
@@ -206,11 +216,14 @@ private:
                     ++completed;
                 }
             }
-            QMetaObject::invokeMethod(this, [this, error, completed] {
+            const auto lastExport = completed ? jobs[completed - 1].output : QString();
+            QMetaObject::invokeMethod(this, [this, error, completed, lastExport] {
                 busy_ = false;
                 player_.setEnabled(true);
                 editing_.setEnabled(true);
                 open_->setEnabled(true);
+                if (!lastExport.isEmpty()) lastExport_ = lastExport;
+                locate_.setEnabled(QFileInfo::exists(lastExport_));
                 status_.setText(error.isEmpty() ? tr("Saved %1 new file(s).").arg(completed) :
                     completed ? tr("Saved %1 file(s) before the error. %2").arg(completed).arg(error) : error);
             }, Qt::QueuedConnection);
@@ -226,6 +239,8 @@ private:
     QListWidget sequence_;
     QList<EditClip> clips_;
     QPushButton* open_ = nullptr;
+    QPushButton locate_{tr("Show export folder")};
+    QString lastExport_;
     bool busy_ = false;
 };
 }

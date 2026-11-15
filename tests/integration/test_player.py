@@ -21,7 +21,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     before = sha(paths[0])
     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
-        cut = Path(tmp).resolve() / 'gui-trim.mp4'
+        cut = Path(tmp).resolve() / '剪辑 导出.mp4'
         subprocess.run([str(args.gui), '--editor-smoke', str(paths[0].resolve()), str(cut)],
                        check=True, capture_output=True, timeout=20,
                        env=dict(os.environ, QT_QPA_PLATFORM='offscreen'))
@@ -29,7 +29,7 @@ def main():
         assert int(info['streams'][0]['nb_read_frames']) == 9, info
         assert sha(paths[0]) == before
         parsed['gui_trim'] = dict(frames=9, sha256=sha(cut))
-        cut.replace(args.output.parent / cut.name)
+        cut.replace(args.output.parent / 'gui-trim.mp4')
     args.output.write_text(json.dumps(parsed, indent=2), encoding='utf-8')
     print(json.dumps(parsed))
 

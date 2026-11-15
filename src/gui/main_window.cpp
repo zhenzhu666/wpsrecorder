@@ -430,11 +430,16 @@ private:
 
     void screenshot() {
         if (busy_) return;
-        const auto path = QFileDialog::getSaveFileName(this, tr("Save screenshot"),
+        auto path = QFileDialog::getSaveFileName(this, tr("Save screenshot"),
             QDir(directory_.text()).filePath("screenshot.png"), tr("PNG image (*.png)"), nullptr,
-            QFileDialog::DontConfirmOverwrite);
+            QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
         if (path.isEmpty()) return;
+        if (QFileInfo(path).suffix().isEmpty()) path += ".png";
         const auto output = QDir::current().absoluteFilePath(path);
+        if (const auto error = validateOutputPath(output); !error.isEmpty()) {
+            message_.setText(error);
+            return;
+        }
         const Completion complete = [this](const QJsonObject& reply) {
             message_.setText(reply.contains("error") ? reply["error"].toString() : tr("Screenshot saved"));
         };
@@ -608,7 +613,9 @@ static int editorSmoke(const QString& source, const QString& output) {
             clicked = true;
             QTimer::singleShot(0, button, &QPushButton::click);
         } else if (auto* status = dialog->findChild<QLabel*>("editStatus")) {
-            accepted = status->text().startsWith("Saved 1") && QFileInfo::exists(output);
+            const auto* locate = dialog->findChild<QPushButton*>("editLocate");
+            accepted = status->text().startsWith("Saved 1") && QFileInfo::exists(output) &&
+                       locate && locate->isEnabled();
             if (accepted) dialog->accept();
         }
     });
