@@ -7,12 +7,12 @@
     $out = (New-Item -ItemType Directory -Path (Join-Path $root ('check-' + (Get-Date -Format yyyyMMdd-HHmmss)))).FullName
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
+    if ([Windows.Forms.Screen]::AllScreens.Count -ne 1) { throw 'Prepare a single display with synthetic-only content.' }
     $form = New-Object System.Windows.Forms.Form
     $form.Text = 'wpsrecorder clean Windows fixture'
-    $form.Width = 640
-    $form.Height = 400
+    $form.FormBorderStyle = [Windows.Forms.FormBorderStyle]::None
+    $form.WindowState = [Windows.Forms.FormWindowState]::Maximized
     $form.TopMost = $true
-    $form.StartPosition = 'CenterScreen'
     $label = New-Object System.Windows.Forms.Label
     $label.Text = 'wpsrecorder synthetic test window'
     $label.Dock = 'Fill'
@@ -26,8 +26,9 @@
         else { $label.BackColor = [Drawing.Color]::Red }
     })
     $calls = New-Object 'System.Collections.Generic.List[object]'
-    function Call-Wps([string]$name, [string]$arguments) {
-        if ($form.IsDisposed) { throw 'The test window was closed.' }
+    $backgroundStarted = $false
+    function Call-Wps([string]$name, [string]$arguments, [int]$timeoutSeconds = 22) {
+        if ($form.IsDisposed -and $name -ne 'stop') { throw 'The test window was closed.' }
         $info = New-Object System.Diagnostics.ProcessStartInfo
         $info.FileName = $cli
         $info.Arguments = $arguments
@@ -42,9 +43,14 @@
         }
         $process = [Diagnostics.Process]::Start($info)
         try {
-            $until = [DateTime]::UtcNow.AddSeconds(22)
+            $until = [DateTime]::UtcNow.AddSeconds($timeoutSeconds)
             while (!$process.HasExited -and [DateTime]::UtcNow -lt $until) {
                 [Windows.Forms.Application]::DoEvents()
+                if ($name -ne 'stop' -and ($form.IsDisposed -or !$form.ContainsFocus)) {
+                    $process.Kill()
+                    $process.WaitForExit()
+                    throw 'The synthetic window lost focus. Prepare the display again.'
+                }
                 Start-Sleep -Milliseconds 30
             }
             if (!$process.HasExited) { $process.Kill(); $process.WaitForExit() }
@@ -61,31 +67,46 @@
     }
     try {
         $form.Show()
+        $form.Activate()
         $timer.Start()
         [Windows.Forms.Application]::DoEvents()
-        $hwnd = $form.Handle.ToInt64()
         $null = Call-Wps 'version' '--version'
-        $null = Call-Wps 'initial-status' '--status'
+        $initial = Call-Wps 'initial-status' '--status'
+        if ($initial.exit -ne 0 -or ($initial.stdout | ConvertFrom-Json).state -ne 'idle') {
+            throw 'Stop the existing recording before running this check.'
+        }
         foreach ($format in @('mp4', 'mov', 'avi', 'flv')) {
             $path = Join-Path $out "timed.$format"
-            $null = Call-Wps "timed-$format" ('--record --duration 2 --window {0} --output "{1}" --res 640x360 --fps 15 --audio none' -f $hwnd, $path)
+            $duration = if ($format -eq 'mp4') { 30 } else { 2 }
+            $null = Call-Wps "timed-$format" ('--record --duration {0} --output "{1}" --res 1920x1080 --fps 30' -f $duration, $path) 45
         }
         $background = Join-Path $out 'background.mp4'
-        $started = Call-Wps 'start' ('--start --window {0} --output "{1}" --res 640x360 --fps 15 --audio none' -f $hwnd, $background)
+        $backgroundStarted = $true
+        $started = Call-Wps 'start' ('--start --output "{0}"' -f $background)
         if ($started.exit -eq 0) {
             try {
                 $until = [DateTime]::UtcNow.AddSeconds(2)
                 while ([DateTime]::UtcNow -lt $until) {
                     [Windows.Forms.Application]::DoEvents()
+                    if ($form.IsDisposed -or !$form.ContainsFocus) { throw 'The synthetic window lost focus.' }
                     Start-Sleep -Milliseconds 30
                 }
-                $null = Call-Wps 'recording-status' '--status'
+                $recording = Call-Wps 'recording-status' '--status'
+                if ($recording.exit -ne 0 -or ($recording.stdout | ConvertFrom-Json).frames_written -le 0) {
+                    throw 'The background recorder did not report any frames.'
+                }
             } finally {
                 $null = Call-Wps 'stop' '--stop'
+                $backgroundStarted = $false
             }
         }
-        $null = Call-Wps 'final-status' '--status'
+        $backgroundStarted = $false
+        $final = Call-Wps 'final-status' '--status'
+        if ($final.exit -ne 0 -or ($final.stdout | ConvertFrom-Json).state -ne 'idle') {
+            throw 'The recorder did not return to idle.'
+        }
     } finally {
+        if ($backgroundStarted) { $null = Call-Wps 'stop' '--stop' }
         $timer.Dispose()
         $form.Dispose()
         $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
@@ -94,7 +115,8 @@
             edition = $os.EditionID
             cli_sha256 = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash
             calls = $calls.ToArray()
-            outputs = @(Get-ChildItem -LiteralPath $out -File | Select-Object Name, Length)
+            outputs = @(Get-ChildItem -LiteralPath $out -File | Select-Object Name, Length,
+                @{Name='sha256'; Expression={(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}})
         }
         $file = Join-Path $out 'clean-windows.json'
         [IO.File]::WriteAllText($file, ($result | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))

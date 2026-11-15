@@ -19,7 +19,7 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 | 要做什么测试、现在是否运行 | [验收与需求映射](docs/acceptance.md) |
 | 后续实施任务 | [任务清单](specs/001-recording-mvp/tasks.md) |
 | 环境、初始化命令与检查结果 | [初始化验证报告](docs/bootstrap-verification.md) |
-| Phase 8 独立机器验收 | [闸门补测入口](docs/build-phase8.md) |
+| Phase 8 基础版使用与验收 | [本机走查与独立 Windows 验收](docs/build-phase8.md) |
 | Phase 7 构建、分发与恢复 | [阶段构建入口](docs/build-phase7.md) |
 | Phase 1历史构建与复核 | [已验收阶段入口](docs/build-phase1.md) |
 | 本地依赖版本、来源与哈希 | [依赖锁](docs/dependencies.lock.json) |
