@@ -195,8 +195,8 @@ def main():
     video, audio = info['streams']
     assert (video['width'], video['height'], video['avg_frame_rate']) == (1920, 1080, '30/1')
     assert audio['codec_name'] == 'aac'
-    side = 16 if args.display else 1
-    sample_filter = 'scale=16:16' if args.display else 'crop=32:32:(iw-32)/2:(ih-32)/2,scale=1:1'
+    side = 17 if args.display else 1  # The odd grid samples the center of the flash marker.
+    sample_filter = f'scale={side}:{side}' if args.display else 'crop=32:32:(iw-32)/2:(ih-32)/2,scale=1:1'
     raw = run(ff / 'ffmpeg.exe', '-v', 'error', '-xerror', '-i', output,
               '-vf', sample_filter, '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
     stride = side * side * 3
