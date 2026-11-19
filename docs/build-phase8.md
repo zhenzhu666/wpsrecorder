@@ -1,4 +1,8 @@
-# Phase 8 干净 Windows 验收
+# Phase 8 基础版使用与验收
+
+本机和独立 Windows 使用同一个 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8.zip`。
+
+## 独立 Windows 验收
 
 在没有安装开发工具的独立 Windows 10/11 x64 上，将 Phase 8 的 `wpsrecorder-basic-0.0.1-win-x64-phase8.zip` 解压到新的可写目录。进入解压后的根目录，确保 `exe_cli/wpsrecorder_cli.exe` 存在。
 
@@ -9,7 +13,7 @@
 
 这次记录区分独立机器上的真实程序式 CLI、GUI 启动、内置预览及导出。开发机的干净 PATH 结果单独保存。
 
-本机解压验证使用系统目录 PATH，GUI 启停、CLI 版本与空闲状态、四格式合成录制与回放、9 帧裁剪导出均通过。结果见 `work/runs/phase8/hardening-package-102130/package-smoke.json`。ZIP 共有 45 个条目，SHA256 为 `3ce026e5de0d831bb959a9c85d99016a6934c059709b719f4c21650b5e438e05`。独立机器与集中用户验收待执行。
+本机解压验证使用系统目录 PATH，GUI 启停、CLI 版本与空闲状态、四格式合成录制与回放、9 帧裁剪导出均通过。结果见 `work/runs/phase8/hardening-e-package-recheck-20261119-224031/package-smoke.json`。ZIP 共有 45 个条目，44 个载荷文件与随包 SHA256 清单一致。ZIP 的 SHA256 为 `3ce026e5de0d831bb959a9c85d99016a6934c059709b719f4c21650b5e438e05`。独立机器与集中用户验收待执行。
 
 ## 任务书的无选择器 CLI
 
@@ -29,14 +33,13 @@
 
 集中验收使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8.zip`。解压后双击 `exe_cli/wpsrecorder.exe`。
 
-1. 用 **Video output → Browse…** 选择可写目录和新文件名，选 **Window**、**Microphone**，然后点 **Start**。选空白记事本，完成 Windows 授权。分别以 3 秒和 5 秒重试，确认授权后逐秒倒数，取消后可再开始。开始录制后仅使用测试内容，核对麦克风电平和成片声音。
-2. 用新的输出文件名测试 **Region on primary display**。在只显示合成内容的主屏框选一块区域，确认主显示器。录制中点 **Pause**，检查计时暂停，再点 **Resume** 和 **Screenshot**。保存 PNG 后点 **Stop**，检查录像和截图内容都在框内，成片没有压扁文字。
-3. 使用 **Show output folder** 定位 MP4，进 **Playback and editing** 回放并用 **Export interval…** 另存一段。用 **Show export folder** 找到新文件，确认能播放且原视频仍在。
-4. 用 **Save settings** 保存默认目录、分辨率、帧率和音源，关闭再打开，确认设置保留。回传各步骤的通过情况及遇到的报错。
+1. 用 **Video output → Browse…** 选择可写目录和新文件名，确认主窗口回填路径。选择 **Window**，设置 **Countdown (s)** 为 **0**，点 **Start** 后在 Windows 选择器选择空白记事本，确认随即进入录制。点 **Stop**，确认文件保存。
+2. 使用新文件名分别以 **3** 和 **5** 秒重试。Windows 授权后，主界面应逐秒显示 **Recording starts in 3 s** 或 **5 s**，数字归零后开始录制。在一次倒数内点 **Cancel countdown**，确认没有生成成品，再次点击 **Start** 可以重新授权和录制。需要核对麦克风时选择 **Microphone**，使用合成测试音，确认电平和成片声音。
+3. 用新的输出文件名测试 **Region on primary display**。在只显示合成内容的主屏框选一块区域，确认主显示器。录制中点 **Pause**，检查计时暂停，再点 **Resume** 和 **Screenshot**。保存 PNG 后点 **Stop**，检查录像和截图内容都在框内，成片没有压扁文字。
+4. 使用 **Show output folder** 定位 MP4，进 **Playback and editing** 回放并用 **Export interval…** 另存一段。用 **Show export folder** 找到新文件，确认能播放且原视频仍在。
+5. 用 **Save settings** 保存默认目录、分辨率、帧率和音源，关闭再打开，确认设置保留。回传各步骤的通过情况及遇到的报错。
 
-复验可见倒计时使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-countdown-fix.zip`。解压后打开 `exe_cli/wpsrecorder.exe`，选择 **Window** 和一个新文件名，设 **Countdown (s)** 为 **3**。点 **Start** 并选记事本后，主界面应依次显示 **Recording starts in 3 s**、**2 s**、**1 s**。倒数结束才打开 Windows 授权，确认记事本后录制开始。点 **Stop** 检查成片，换一个文件名再用 **5** 重试。选择 **0** 会直接进入授权。
-
-用户复验录制页 **Browse…** 时，使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-browse-fix.zip`。打开新解压目录的 `exe_cli/wpsrecorder.exe`，在 **Video output** 旁点 **Browse…**，选择可写目录和一个新的 MP4 文件名。确认主窗口回填路径，再录制一个测试窗口并停止，核对生成文件能播放。此前本机用户已确认直接填路径录制、内置播放及剪辑导出可用。
+## 自动与真机复测命令
 
 `tests/integration/test_native_soak.py` 通过已授权的 Windows 选择器录制专用合成窗口和系统回环，持续 600 秒。选择 **wpsrecorder Phase 8 synthetic stability window**，保持该窗口开启，暂停其他音频。脚本记录三个闪光和 880 Hz 测试音，保存活动截图，并将成片声画差减去同一 QPC 时钟下的参考声画差。闪光参考取绘制前和合成刷新后的时间范围，音频参考取独立 WASAPI 回环的起音样本。报告保留原始偏差、校准值和采样不确定性。 [WASAPI 时间戳说明](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudiocaptureclient-getbuffer) [DWM 刷新说明](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmflush)
 
