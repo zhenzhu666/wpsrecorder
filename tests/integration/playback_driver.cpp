@@ -7,13 +7,14 @@
 #include <QtCore/QThread>
 #include <cmath>
 
-static void waitForEvents(int milliseconds) {
+static qint64 waitForEvents(int milliseconds) {
     QElapsedTimer clock;
     clock.start();
     while (clock.elapsed() < milliseconds) {
         QCoreApplication::processEvents();
         QThread::msleep(4);
     }
+    return clock.elapsed();
 }
 
 int main(int argc, char** argv) {
@@ -37,27 +38,36 @@ int main(int argc, char** argv) {
         if (std::abs(player.position() - 0.25) > 0.01 || player.image().isNull()) return fail("seek");
         const auto marker = player.image().pixelColor(player.image().rect().center());
         if (marker.red() < 140 || marker.green() > 100 || marker.blue() > 100) return fail("seek marker");
+        const auto rateMatches = [&](double advance, qint64 elapsedMs, double rate) {
+            const double expected = qMin(elapsedMs * rate / 1000, player.duration() - 0.25);
+            return std::abs(advance - expected) <= 0.025 + expected * 0.12;
+        };
         player.setRate(0.5);
         player.play();
-        waitForEvents(155);
+        const auto slowWaitMs = waitForEvents(155);
         player.pause();
         const double slow = player.position() - 0.25;
         const double paused = player.position();
         waitForEvents(85);
-        if (slow < 0.025 || slow > 0.15 || player.position() != paused) return fail("slow or pause");
+        if (player.position() != paused) return fail("position moved while paused");
+        if (!rateMatches(slow, slowWaitMs, 0.5))
+            return fail(QString("0.5x advanced %1 s in %2 ms").arg(slow).arg(slowWaitMs));
         player.seek(0.25);
         player.setRate(1);
         player.play();
-        waitForEvents(155);
+        const auto normalWaitMs = waitForEvents(155);
         player.pause();
         const double normal = player.position() - 0.25;
+        if (!rateMatches(normal, normalWaitMs, 1))
+            return fail(QString("1x advanced %1 s in %2 ms").arg(normal).arg(normalWaitMs));
         player.seek(0.25);
         player.setRate(2);
         player.play();
-        waitForEvents(155);
+        const auto fastWaitMs = waitForEvents(155);
         player.pause();
         const double fast = player.position() - 0.25;
-        if (normal <= slow || fast <= normal * 1.25 || !player.error().isEmpty()) return fail("speed");
+        if (!rateMatches(fast, fastWaitMs, 2) || !player.error().isEmpty())
+            return fail(QString("2x advanced %1 s in %2 ms").arg(fast).arg(fastWaitMs));
         if (player.audioBytesWritten() <= 0) return fail("no PCM reached Qt audio output");
         player.setRate(1);
         player.seek(player.duration() - 0.2);
