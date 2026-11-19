@@ -1,4 +1,5 @@
 #include "recording/compositor.h"
+#include <QtGui/QPainter>
 #include <gtest/gtest.h>
 
 using namespace wpsrecorder;
@@ -42,4 +43,21 @@ TEST(CaptureCoordinates, PortraitAndSquareSourcesKeepTheirShapeOnWideCanvas) {
     EXPECT_EQ(cropped.pixelColor(4, 0), QColor(Qt::green));
     EXPECT_EQ(cropped.pixelColor(11, 7), QColor(Qt::green));
     EXPECT_EQ(cropped.pixelColor(12, 4), QColor(Qt::black));
+}
+
+TEST(CaptureCoordinates, CircleKeepsItsShapeOnWideCanvas) {
+    QImage source(64, 64, QImage::Format_RGB32);
+    source.fill(Qt::black);
+    {
+        QPainter painter(&source);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Qt::white);
+        painter.drawEllipse(QRect(16, 16, 32, 32));
+    }
+    const auto fitted = composeFrame(source, source.rect(), QSize(128, 64));
+    ASSERT_EQ(fitted.size(), QSize(128, 64));
+    EXPECT_EQ(fitted.pixelColor(50, 32), QColor(Qt::white));
+    EXPECT_EQ(fitted.pixelColor(64, 18), QColor(Qt::white));
+    EXPECT_EQ(fitted.pixelColor(44, 32), QColor(Qt::black));
+    EXPECT_EQ(fitted.pixelColor(64, 12), QColor(Qt::black));
 }

@@ -75,6 +75,7 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 - 强化 C 批在 GUI 的录制状态中显示麦克风与系统声音各自的电平。未启用、无信号和暂停分别显示，公开 CLI 状态 JSON 保持原有字段。专项先复现缺少 `audio_levels`，再验证双路独立、静音、暂停恢复与原设备失效用例。三项回归 3/3 通过，见 `hardening-c-red.log`、`hardening-c-tests.log` 和 `work/runs/phase4/audio/audio.json`。新增电平的真设备短测待执行。
 
 - 强化 B 批复现方形选区被拉伸，以及截图忽略既有暂存文件。统一录制画布为先裁切、再等比缩放和补黑，截图保留采集尺寸。几何专项 2/2 通过，见 `hardening-b-red.log`、`hardening-b-geometry.log`。录像、截图、导出使用 Qt 保存对话框，增加同名和目录错误指引。PNG 改为同目录独占暂存和原子发布，剪辑界面可定位最后成功导出的文件。保存回归 8/8 通过，覆盖中文和空格路径、暂存冲突、同名保护、缺失目录、剪辑以及既有故障用例。见 `hardening-b-save-tests.log`。真机 GUI 复验纳入最终集中验收。
+- 补齐 B 批圆形标记测试。将 64×64 圆形夹具放入 128×64 画布，分别检查水平、垂直边界及外侧留黑。Release 的 `foundation_tests.exe --gtest_filter=CaptureCoordinates.*` 通过 4/4，`ctest --test-dir work/build-phase8 -C Release -R '^phase2\.foundation$' --output-on-failure` 通过 1/1。见 `work/runs/phase8/hardening-b-circle-20261119-224508/`。
 
 - 强化 A 批先用合成录制复现 GUI 在授权前显示倒数。修正后先校验路径和参数，授权后由录制进程驱动倒数，界面支持取消和重试。Release 构建成功。专项覆盖 0、3、5 秒、倒数取消重试、授权取消与超时、同名文件和缺失目录。执行 `ctest --test-dir work/build-phase8 -C Release -R '^(phase4.gui_session|phase3.cli_contract|phase4.audio_timeline)$' --output-on-failure`，3/3 通过。见 `hardening-a-red.log`、`hardening-a-tests.log`。真机 GUI 复验留待强化完成后集中进行。
 
