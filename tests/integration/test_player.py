@@ -14,7 +14,7 @@ def main():
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     paths = [args.formats / f'recorded.{ext}' for ext in ('mp4', 'mov', 'avi', 'flv')]
-    result = subprocess.run([str(args.driver), *map(str, paths)], check=True, capture_output=True,
+    result = subprocess.run([str(args.driver), *map(str, paths)], check=True, stdout=subprocess.PIPE,
                             text=True, timeout=25, env=dict(os.environ, QT_QPA_PLATFORM='offscreen'))
     parsed = json.loads(result.stdout)
     assert len(parsed) == 4 and all(entry['audio_bytes'] > 0 for entry in parsed.values()), parsed
