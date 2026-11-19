@@ -33,6 +33,8 @@
 
 集中验收使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8.zip`。解压后双击 `exe_cli/wpsrecorder.exe`。
 
+主屏和区域录制会先打开 **wpsrecorder display consent** 小窗。点击 **Choose the primary display** 后，在 Windows 选择器左上角切到「共享你的屏幕」，选主显示器并确认。窗口录制则在「共享你的窗口」中选中所需窗口。
+
 1. 用 **Video output → Browse…** 选择可写目录和新文件名，确认主窗口回填路径。选择 **Window**，设置 **Countdown (s)** 为 **0**，点 **Start** 后在 Windows 选择器选择空白记事本，确认随即进入录制。点 **Stop**，确认文件保存。
 2. 使用新文件名分别以 **3** 和 **5** 秒重试。Windows 授权后，主界面应逐秒显示 **Recording starts in 3 s** 或 **5 s**，数字归零后开始录制。在一次倒数内点 **Cancel countdown**，确认没有生成成品，再次点击 **Start** 可以重新授权和录制。需要核对麦克风时选择 **Microphone**，使用合成测试音，确认电平和成片声音。
 3. 用新的输出文件名测试 **Region on primary display**。在只显示合成内容的主屏框选一块区域，确认主显示器。录制中点 **Pause**，检查计时暂停，再点 **Resume** 和 **Screenshot**。保存 PNG 后点 **Stop**，检查录像和截图内容都在框内，成片没有压扁文字。
