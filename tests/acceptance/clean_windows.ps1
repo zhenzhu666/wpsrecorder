@@ -27,6 +27,8 @@
     })
     $calls = New-Object 'System.Collections.Generic.List[object]'
     $backgroundStarted = $false
+    $failure = $null
+    $formats = @('mp4', 'mov', 'avi', 'flv')
     function Call-Wps([string]$name, [string]$arguments, [int]$timeoutSeconds = 22) {
         if ($form.IsDisposed -and $name -ne 'stop') { throw 'The test window was closed.' }
         $info = New-Object System.Diagnostics.ProcessStartInfo
@@ -75,7 +77,7 @@
         if ($initial.exit -ne 0 -or ($initial.stdout | ConvertFrom-Json).state -ne 'idle') {
             throw 'Stop the existing recording before running this check.'
         }
-        foreach ($format in @('mp4', 'mov', 'avi', 'flv')) {
+        foreach ($format in $formats) {
             $path = Join-Path $out "timed.$format"
             $duration = if ($format -eq 'mp4') { 30 } else { 2 }
             $null = Call-Wps "timed-$format" ('--record --duration {0} --output "{1}" --res 1920x1080 --fps 30' -f $duration, $path) 45
@@ -92,7 +94,8 @@
                     Start-Sleep -Milliseconds 30
                 }
                 $recording = Call-Wps 'recording-status' '--status'
-                if ($recording.exit -ne 0 -or ($recording.stdout | ConvertFrom-Json).frames_written -le 0) {
+                $status = if ($recording.exit -eq 0) { $recording.stdout | ConvertFrom-Json }
+                if ($status.state -ne 'recording' -or $status.frames_written -le 0) {
                     throw 'The background recorder did not report any frames.'
                 }
             } finally {
@@ -105,12 +108,33 @@
         if ($final.exit -ne 0 -or ($final.stdout | ConvertFrom-Json).state -ne 'idle') {
             throw 'The recorder did not return to idle.'
         }
+        $failedCalls = @($calls | Where-Object { $_.exit -ne 0 } | ForEach-Object { $_.name })
+        if ($failedCalls) { throw ('CLI commands failed: ' + ($failedCalls -join ', ')) }
+
+        $expectedOutputs = @($formats | ForEach-Object { "timed.$_" }) + 'background.mp4'
+        foreach ($name in $expectedOutputs) {
+            $media = Get-Item -LiteralPath (Join-Path $out $name) -ErrorAction SilentlyContinue
+            if (!$media -or $media.PSIsContainer -or $media.Length -eq 0) {
+                throw "Missing or empty recording: $name"
+            }
+        }
+        if (Get-ChildItem -LiteralPath $out -File -Filter '*.part') {
+            throw 'Unfinished recordings remain in the output directory.'
+        }
+    } catch {
+        $failure = $_.Exception.Message
+        throw
     } finally {
-        if ($backgroundStarted) { $null = Call-Wps 'stop' '--stop' }
+        if ($backgroundStarted) {
+            try { $null = Call-Wps 'stop' '--stop' }
+            catch { $failure += " Background cleanup failed: $($_.Exception.Message)" }
+        }
         $timer.Dispose()
         $form.Dispose()
         $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
         $result = [ordered]@{
+            passed = !$failure
+            error = $failure
             windows = "$($os.CurrentBuild).$($os.UBR)"
             edition = $os.EditionID
             cli_sha256 = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash

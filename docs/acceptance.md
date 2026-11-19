@@ -56,6 +56,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 强化 E 批准备独立 Windows 验收。先模拟 MOV 录制命令退出 1，复现旧脚本正常结束。修正后报告用 `passed` 和 `error` 记录结论，检查各 CLI 退出码、后台录制状态、四种定时录像和一个后台录像的成品，以及残留 `.part` 文件。Windows PowerShell 5.1.26100.9818 与 PowerShell 7.6.9 各通过 7 项模拟用例。证据见 `work/runs/phase8/hardening-e-script-20261119-152242/` 下的 `red-inline.log`、`green-windows-powershell.log` 和 `green-inline.log`。独立 Windows 实际录制待执行。
+- 同轮执行 `ctest --test-dir work/build-phase8 -C Release -E '^phase3\.wgc_test_window$' --output-on-failure`，本次仅运行合成回归，首轮 14/15，`phase6.playback` 中离屏播放器退出 1。直接用四个合成样片复跑播放器 5/5 通过，再用 `ctest --test-dir work/build-phase8 -C Release -R '^phase6\.playback$' --output-on-failure` 复跑样片生成及播放剪辑，2/2 通过。三次结果分别见同目录的 `ctest-synthetic.log`、`playback-recheck.log` 和 `ctest-playback-recheck.log`。
 - 强化 D 批使用当前 Release 的 `cli_test_driver.exe` 与 `tests/integration/test_soak.py --cycles` 复测 20 次合成录制启停，每次停止后状态均回到 `idle`。每个成品有 1–3 帧，全部通过 `ffmpeg -v error -xerror -i <文件> -f null -` 完整解码，无残留暂存文件。命令结果和逐文件哈希见 `hardening-d-cycles/run.log`、`hardening-d-cycles/decode.json`。同一轮强化回归的故障测试覆盖输出路径、设备忙与断开、写盘上限及状态查询超时后仍可停止。强制中断后 AVI 和 FLV 分别恢复 17 和 13 帧，MP4 和 MOV 仍无法直接重封装。故障明细见 `work/runs/phase7/failures/failures.json`。
 - 强化后的 Release 全量 CTest 通过 15/16，唯一失败为本机程序式窗口 WGC 的 `0x80070005`，见 `hardening-ctest.log`。首轮 DXGI 主屏长测在覆盖检查发现变化后停止，H.264/AAC 文件正常封装，时长 123.667 秒、3710 个视频帧。日志和状态采样见 `hardening-d-native-101542/`，该轮未达到十分钟门槛。复测夹具增加固定合成标记，用于核对实际画面。
 - 真机音源短测采集到系统测试音，GUI 使用的系统电平峰值为 0.197，成片 880 Hz 峰值为 0.246。麦克风成片峰值约 0.00045，低于测试线，该路待复测。原始结果见 `hardening-c-native-101252/native-region-mix.json`。

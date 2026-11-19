@@ -3,7 +3,7 @@
 在没有安装开发工具的独立 Windows 10/11 x64 上，将 Phase 8 的 `wpsrecorder-basic-0.0.1-win-x64-phase8.zip` 解压到新的可写目录。进入解压后的根目录，确保 `exe_cli/wpsrecorder_cli.exe` 存在。
 
 1. 准备只显示合成内容的单屏，关闭其他可见内容。从解压目录打开 **Windows PowerShell**，将 [验收命令](../tests/acceptance/clean_windows.ps1) 全部复制并粘贴运行。脚本用置顶红绿测试画面覆盖主屏，调用任务书的主屏 CLI，录制默认无音频。保持测试画面在前台。
-2. 等到终端显示 `clean-windows.json` 路径。若出现 `0x80070005` 等错误，保留原始结果。
+2. 等到终端显示 `clean-windows.json` 路径。报告的 `passed` 为 `true` 表示 CLI 命令、录制状态和五个输出文件检查通过。若为 `false`，保留报告中的 `error`、退出码及原始输出。
 3. 双击 `exe_cli/wpsrecorder.exe`。点 **Playback and editing**，逐一打开刚生成的 MP4、MOV、AVI、FLV，确认能播放。选一个区间用 **Export interval** 另存，并打开导出文件。若录制被拒，仍可打开 ZIP 自带 `sample/` 的实录或 `work/runs/phase8/clean-playback-inputs.zip` 内四个合成格式样片，单独记录 GUI 安装和预览结果。
 4. 回传 `clean-windows.json`，并说明四种格式播放和另存各自是否成功。只有生成的测试媒体需要进一步检查时才提供媒体。
 
@@ -16,7 +16,7 @@
 在普通 Windows 登录会话中准备只显示合成内容的主屏。打开新解压目录的 PowerShell，使用尚不存在的文件名。执行下列命令时会直接录制主屏，默认无音频。
 
 ```powershell
-.\exe_cli\wpsrecorder_cli.exe --record --duration 3 --output timed.mp4 --res 1920x1080 --fps 30
+.\exe_cli\wpsrecorder_cli.exe --record --duration 30 --output timed.mp4 --res 1920x1080 --fps 30
 .\exe_cli\wpsrecorder_cli.exe --start --output background.mp4
 .\exe_cli\wpsrecorder_cli.exe --status
 .\exe_cli\wpsrecorder_cli.exe --stop
