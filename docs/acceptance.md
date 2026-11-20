@@ -56,6 +56,7 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 2026-11-20 用户报告选择记事本后出现主屏提示，选整屏后创建 `.part` 被拒。旧主屏错误路径只用于主屏和区域，修复版在授权小窗区分窗口与屏幕模式，遇到错选后提示如何切换 **Capture range**，保留选错目标时拒绝录制的判断。只读原生目录句柄检查确认 `D:\` 的创建文件权限返回 Windows 错误 5，项目 `work/` 子目录允许创建。旧合成 GUI 在该根目录路径仍进入授权，修复后在授权前拒绝，未产生文件。另补测残留 `.part` 在授权前拦截且保留，Release 受影响的 `phase2.foundation`、`phase3.cli_contract`、`phase4.gui_session`、`phase5.capture_scope`、`phase7.failures`、`phase8.gui_settings` 共 6/6 通过。新 `phase8-start-fix.zip` 完成 CRC 和哈希核对，两项解压 EXE 与编译产物一致，CLI 在系统目录 PATH 下返回 `0.0.1`。证据见 `work/runs/phase8/gui-acceptance-fix-20261120-090254/`。修复包的真机选择器与集中用户走查待复验。
 - 2026-11-19 晚间用同一交付版 CLI 执行 `test_unattended_cli.py --duration 30`，退出 0，无选择器、无音频。`--record` 生成 30.000 秒、900 帧，`--start` 后 `--status` 报告 `recording`，`--stop` 后回到 `idle`，后台成片 2.333 秒、70 帧。两段均为 1080p30 H.264，完整解码，检出红绿图案及光标，无残留 `.part`。命令、退出码及成片哈希见 `work/runs/phase8/hardening-d-cli30-20261119-222358/cli.json`。
 - 同版本执行 `test_native_region_mix.py --check-levels`，退出 0。20 秒真实区域录像完整解码 600 帧，边界标记 600 帧，光标 115 帧。麦克风与系统回环的 GUI 状态峰值分别为 0.00761、0.15258，混音成片麦克风时段峰值为 0.01073，系统 880 Hz 峰值为 0.13660。证据见 `work/runs/phase8/hardening-c-mix-20261119-222607/native-region-mix.json`。
 - `test_native_soak.py --quick-window` 首次选择目标标题不符，在开录前拒绝。两次正确选择后均完成 18 秒、540 帧 WGC 窗口录像，独立回环参考检出了三个测试音。首次成片音轨完全静音。第二次仅在 2.18–2.19 秒的测量格检出第一段 880 Hz，后两段缺失，脚本均退出 1；窗口系统回环短测仍待排查。证据见 `hardening-d-window-20261119-222518/` 和 `hardening-d-window-20261119-222800/` 下的 `run.log`、`cue-reference.jsonl`、`audio-inspection.json`。

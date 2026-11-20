@@ -257,6 +257,8 @@ int runWorker(const RecordingOptions& options, const QString& startupChannel, bo
             QThread::msleep(100);
             if (consent == "cancel") return failStartup("Display selection canceled");
             if (consent == "timeout") return failStartup("Display selection timed out");
+            if (consent == "wrong-target")
+                return failStartup(validatePrimaryPickerSelection(QSize(800, 600), QSize(1920, 1080), 1, true));
         }
         if (const auto error = beforeCapture(); !error.isEmpty()) return failStartup(error);
         frame = syntheticFrame(options, qRgb(230, 40, 30));

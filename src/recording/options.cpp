@@ -22,7 +22,11 @@ QString validateOptions(const RecordingOptions& options) {
     if (options.countdownSeconds != 0 && options.countdownSeconds != 3 && options.countdownSeconds != 5)
         return "Countdown must be 0, 3 or 5 seconds";
     if (const auto error = validateCaptureTarget(options); !error.isEmpty()) return error;
-    return validateOutputPath(options.output);
+    if (const auto error = validateOutputPath(options.output); !error.isEmpty()) return error;
+    const QFileInfo part(partialOutputPath(options.output));
+    if (part.exists() || part.isSymLink())
+        return "A partial file already exists. Choose a new filename. Retained file: " + part.filePath();
+    return {};
 }
 
 QString validateCaptureTarget(const RecordingOptions& options) {

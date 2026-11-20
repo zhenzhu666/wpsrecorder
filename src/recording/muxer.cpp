@@ -71,7 +71,8 @@ QString MediaMuxer::open(const QString& path, const char* container, const AVCod
     QString error;
     const QString partial = partialOutputPath(path);
     file_ = createOutputFile(partial, error);
-    if (!file_) return "Cannot open partial file " + partial + ": " + error;
+    if (!file_) return "Cannot open partial file " + partial + ": " + error +
+                       ". Choose a writable folder and a new filename.";
     // Keep the exclusive partial file open from creation through the trailer.
     format_->pb = io_;
     format_->flags |= AVFMT_FLAG_CUSTOM_IO;

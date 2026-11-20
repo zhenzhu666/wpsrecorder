@@ -7,6 +7,8 @@
 namespace winrt::Windows::Graphics::Capture { struct GraphicsCaptureItem; }
 
 namespace wpsrecorder {
+QString validatePrimaryPickerSelection(QSize selected, QSize primary, int matches, bool isWindow);
+
 class VideoCapture {
 public:
     explicit VideoCapture(bool interactive = false);

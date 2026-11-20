@@ -6,6 +6,13 @@
 #include <windows.h>
 
 namespace wpsrecorder {
+namespace {
+std::wstring nativePath(const QString& path) {
+    const auto native = QDir::toNativeSeparators(QDir::cleanPath(path));
+    return (native.startsWith("\\\\") ? "\\\\?\\UNC\\" + native.mid(2) : "\\\\?\\" + native).toStdWString();
+}
+}
+
 QString validateOutputPath(const QString& path) {
     const QString normalized = QDir::fromNativeSeparators(path);
     static const QRegularExpression absolute(R"(^([A-Za-z]:/|//[^/]+/[^/]+/))");
@@ -23,6 +30,14 @@ QString validateOutputPath(const QString& path) {
     const QFileInfo parent(info.absolutePath());
     if (!parent.exists() || !parent.isDir() || !parent.isWritable())
         return "Output directory is missing or not writable. Choose an existing writable folder.";
+    const HANDLE directory = CreateFileW(nativePath(parent.filePath()).c_str(), FILE_ADD_FILE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (directory == INVALID_HANDLE_VALUE) {
+        const auto error = GetLastError();
+        return QString("Cannot create files in %1 (Windows error %2). Use Browse to choose a writable folder.")
+            .arg(parent.filePath()).arg(error);
+    }
+    CloseHandle(directory);
     return {};
 }
 
@@ -47,10 +62,6 @@ QString partialOutputPath(const QString& destination) {
 }
 
 QString publishOutputFile(QFile& part, const QString& destination) {
-    const auto nativePath = [](const QString& path) {
-        const auto native = QDir::toNativeSeparators(QDir::cleanPath(path));
-        return (native.startsWith("\\\\") ? "\\\\?\\UNC\\" + native.mid(2) : "\\\\?\\" + native).toStdWString();
-    };
     const auto path = nativePath(part.fileName());
     const auto final = nativePath(destination);
     if (MoveFileExW(path.c_str(), final.c_str(), MOVEFILE_WRITE_THROUGH)) return {};

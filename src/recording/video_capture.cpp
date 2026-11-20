@@ -133,6 +133,12 @@ void drawDesktopPointer(QImage& image, QPoint position, const DXGI_OUTDUPL_POINT
 }
 }
 
+QString validatePrimaryPickerSelection(QSize selected, QSize primary, int matches, bool isWindow) {
+    if (selected == primary && matches == 1 && !isWindow) return {};
+    return "For Primary display or Region, choose Share your screen and select the primary display. "
+           "To record an app, set Capture range to Window and click Start again.";
+}
+
 struct VideoCapture::Impl {
     explicit Impl(bool interactive)
         : apartment(RoInitialize(interactive ? RO_INIT_SINGLETHREADED : RO_INIT_MULTITHREADED)) {}
@@ -313,13 +319,17 @@ struct VideoCapture::Impl {
             if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
                 return "Cannot register the capture consent window";
             PickerHost owner{CreateWindowExW(0, type.lpszClassName, L"wpsrecorder display consent",
-                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 390, 110,
+                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 390, 140,
                 nullptr, nullptr, module, nullptr)};
             if (!owner.window || !CreateWindowExW(0, L"BUTTON",
                 window ? L"Choose the requested window" : L"Choose the primary display",
                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 16, 12, 330, 36, owner.window,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)), module, nullptr))
                 return "Cannot create the capture consent window";
+            CreateWindowExW(0, L"STATIC",
+                window ? L"In the picker, choose Share your window and select the same app."
+                       : L"In the picker, choose Share your screen and select the primary display.",
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 16, 55, 340, 50, owner.window, nullptr, module, nullptr);
             ShowWindow(owner.window, SW_SHOWNORMAL);
 
             QDeadlineTimer deadline(90000);
@@ -350,9 +360,10 @@ struct VideoCapture::Impl {
                         .arg(current.size.width()).arg(current.size.height());
                 if (matchingWindows(current) != 1)
                     return "Cannot identify the requested window uniquely";
-            } else if (picked.size != displaySize || matchingDisplays(displaySize) != 1 ||
-                       matchingWindows(picked) != 0) {
-                return "Choose the entire primary display in the Windows picker";
+            } else {
+                const auto error = validatePrimaryPickerSelection(picked.size, displaySize,
+                    matchingDisplays(displaySize), matchingWindows(picked) != 0);
+                if (!error.isEmpty()) return error;
             }
             owner.close();
             if (afterConsent) {

@@ -6,6 +6,7 @@
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QProcess>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QUuid>
 #include <QtCore/QTextStream>
 #include <QtCore/QThread>
@@ -93,6 +94,7 @@ public:
         form->addRow(tr("System audio level"), &systemLevel_);
         layout->addLayout(form);
         layout->addWidget(&state_);
+        message_.setWordWrap(true);
         layout->addWidget(&message_);
         auto* buttons = new QHBoxLayout;
         for (auto* button : {&start_, &pause_, &stop_, &locate_}) buttons->addWidget(button);
@@ -140,12 +142,19 @@ public:
         connect(browse, &QPushButton::clicked, this, [this] {
             QString selected;
             // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
-            auto path = QFileDialog::getSaveFileName(this, tr("Video output"), output_.text(),
+            auto initial = output_.text().trimmed();
+            if (initial.isEmpty()) initial = directory_.text().trimmed();
+            if (initial.isEmpty()) {
+                const auto movies = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+                initial = QFileInfo(movies).isDir() ? movies : QDir::homePath();
+            }
+            auto path = QFileDialog::getSaveFileName(this, tr("Video output"), initial,
                 tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
                 QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
             if (!path.isEmpty()) {
                 if (QFileInfo(path).suffix().isEmpty()) path += selected.section("*", -1).section(')', 0, 0);
                 output_.setText(path);
+                message_.setText(validateOutputPath(path));
             }
         });
         connect(&start_, &QPushButton::clicked, this, [this] { start(); });
@@ -238,13 +247,16 @@ public:
     void verifyStartRejected(const QString& reason) {
         countdown_.setCurrentText("3");
         auto* monitor = new QTimer(this);
-        connect(monitor, &QTimer::timeout, this, [this, reason] {
+        connect(monitor, &QTimer::timeout, this, [this, reason, waiting = false]() mutable {
+            if (state_.text() == "Waiting for Windows authorization...") waiting = true;
             if (state_.text().startsWith("Recording starts in") || recording()) {
                 QCoreApplication::exit(1);
                 return;
             }
-            if (message_.text().contains(reason) && start_.isEnabled() && state_.text() == "Idle")
+            if (message_.text().contains(reason) && start_.isEnabled() && state_.text() == "Idle") {
+                QTextStream(stdout) << (waiting ? "rejected after authorization opened" : "rejected before authorization") << Qt::endl;
                 QCoreApplication::exit(0);
+            }
         });
         monitor->start(20);
         QTimer::singleShot(0, &start_, &QPushButton::click);

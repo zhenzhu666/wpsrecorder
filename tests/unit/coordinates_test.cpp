@@ -1,8 +1,18 @@
 #include "recording/compositor.h"
+#include "recording/video_capture.h"
 #include <QtGui/QPainter>
 #include <gtest/gtest.h>
 
 using namespace wpsrecorder;
+
+TEST(CaptureCoordinates, PrimaryPickerRejectsWindowsEvenAtPrimarySize) {
+    const QSize primary(1920, 1080);
+    EXPECT_TRUE(validatePrimaryPickerSelection(primary, primary, 1, false).isEmpty());
+    const auto window = validatePrimaryPickerSelection(primary, primary, 1, true);
+    EXPECT_TRUE(window.contains("Capture range to Window"));
+    EXPECT_FALSE(validatePrimaryPickerSelection(QSize(1280, 720), primary, 1, false).isEmpty());
+    EXPECT_FALSE(validatePrimaryPickerSelection(primary, primary, 2, false).isEmpty());
+}
 
 TEST(CaptureCoordinates, RegionUsesMonitorLocalPhysicalPixels) {
     EXPECT_EQ(physicalRegion(QRect(10, 20, 40, 30), QSize(160, 120), QSize(240, 180)),

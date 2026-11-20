@@ -27,17 +27,31 @@ def main():
         root = Path(scratch)
         existing = root / 'existing.mp4'
         existing.write_bytes(b'keep this file')
+        blocked = root / 'blocked.mp4'
+        partial = blocked.with_suffix('.mp4.part')
+        partial.write_bytes(b'keep this partial')
+        rejected = subprocess.run([str(args.gui), '--start-reject-smoke', str(blocked),
+                                   'A partial file already exists'],
+                                  env=dict(env, WPSRECORDER_TEST_CONSENT='cancel'),
+                                  capture_output=True, text=True, timeout=7)
+        assert rejected.returncode == 0 and rejected.stdout.strip() == 'rejected before authorization', rejected
+        assert not blocked.exists() and partial.read_bytes() == b'keep this partial'
+        result['partial_collision'] = dict(before_authorization=True, retained=True)
         for output, outcome, reason in (
             (existing, 'cancel', 'Output already exists'),
             (root / 'missing' / 'file.mp4', 'cancel', 'Output directory is missing'),
             (root / 'cancel.mp4', 'cancel', 'Display selection canceled'),
             (root / 'timeout.mp4', 'timeout', 'Display selection timed out'),
+            (root / 'wrong-target.mp4', 'wrong-target', 'Capture range to Window'),
         ):
             rejected = subprocess.run([str(args.gui), '--start-reject-smoke', str(output), reason],
                                       env=dict(env, WPSRECORDER_TEST_CONSENT=outcome), capture_output=True,
                                       text=True, timeout=7)
             assert rejected.returncode == 0 and not output.with_suffix('.mp4.part').exists(), rejected
             assert output == existing or not output.exists()
+            if outcome == 'wrong-target':
+                assert rejected.stdout.strip() == 'rejected after authorization opened', rejected
+                result['wrong_picker_target'] = dict(window_mode_hint=True, recorded=False)
         assert existing.read_bytes() == b'keep this file'
         for seconds in (0, 3, 5):
             output = Path(scratch) / f'countdown-{seconds}.mp4'
