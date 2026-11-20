@@ -123,9 +123,11 @@ public:
                 return;
             }
             const auto directory = directory_.text().trimmed();
-            if (!directory.isEmpty() && !QFileInfo(directory).isDir()) {
-                message_.setText(tr("Choose an existing output folder"));
-                return;
+            if (!directory.isEmpty()) {
+                if (const auto error = validateOutputDirectory(directory); !error.isEmpty()) {
+                    message_.setText(error);
+                    return;
+                }
             }
             const RecorderSettings settings{
                 directory.isEmpty() ? QString() : QDir(directory).absolutePath(),
@@ -140,25 +142,8 @@ public:
                 showMediaEditor(this, QFileInfo::exists(lastOutput_) ? lastOutput_ : QString());
         });
         connect(browse, &QPushButton::clicked, this, [this] {
-            QString selected;
-            // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
-            auto initial = output_.text().trimmed();
-            const QFileInfo current(initial);
-            if (initial.isEmpty() || !validateOutputDirectory(current.absolutePath()).isEmpty()) {
-                initial.clear();
-                const QStringList folders{directory_.text().trimmed(),
-                    QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), QDir::homePath(), QDir::currentPath()};
-                for (const auto& folder : folders) {
-                    if (folder.isEmpty() || !validateOutputDirectory(folder).isEmpty()) continue;
-                    initial = QDir(folder).filePath(current.fileName());
-                    break;
-                }
-            }
-            auto path = QFileDialog::getSaveFileName(this, tr("Video output"), initial,
-                tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
-                QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
+            const auto path = chooseVideoOutput(output_.text().trimmed(), tr("Video output"));
             if (!path.isEmpty()) {
-                if (QFileInfo(path).suffix().isEmpty()) path += selected.section("*", -1).section(')', 0, 0);
                 output_.setText(path);
                 message_.setText(validateOutputPath(path));
             }
@@ -254,6 +239,10 @@ public:
         countdown_.setCurrentText("3");
         auto* monitor = new QTimer(this);
         connect(monitor, &QTimer::timeout, this, [this, reason, waiting = false]() mutable {
+            if (auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+                dialog->reject();
+                return;
+            }
             if (state_.text() == "Waiting for Windows authorization...") waiting = true;
             if (state_.text().startsWith("Recording starts in") || recording()) {
                 QCoreApplication::exit(1);
@@ -272,24 +261,28 @@ public:
         bool usesQtDialog = false;
         bool startsInDefaultFolder = false;
         directory_.setText(QFileInfo(output).absolutePath());
-        output_.setText(QFileInfo(output).absoluteDir().filePath("missing/output.mp4"));
-        const auto choose = [&](bool cancel) {
+        const auto invalid = QFileInfo(output).absoluteDir().filePath("missing/output.mp4");
+        output_.setText(invalid);
+        const auto choose = [&](QPushButton* button, bool cancel) {
+            usesQtDialog = startsInDefaultFolder = false;
             QTimer::singleShot(0, this, [&, cancel] {
                 auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
                 if (!dialog) return;
                 usesQtDialog = dialog->testOption(QFileDialog::DontUseNativeDialog);
+                startsInDefaultFolder = dialog->directory().absolutePath() == directory_.text() &&
+                                        dialog->selectedFiles().value(0) == QDir(directory_.text()).filePath("output.mp4");
                 if (cancel) {
                     dialog->reject();
                 } else {
-                    startsInDefaultFolder = dialog->directory().absolutePath() == directory_.text() &&
-                                            dialog->selectedFiles().value(0) == QDir(directory_.text()).filePath("output.mp4");
                     dialog->selectFile(output);
                     static_cast<QDialog*>(dialog)->accept();
                 }
             });
-            findChild<QPushButton*>("browseVideoOutput")->click();
+            button->click();
+            if (!usesQtDialog) QCoreApplication::processEvents();
         };
-        choose(false);
+        auto* browse = findChild<QPushButton*>("browseVideoOutput");
+        choose(browse, false);
         const auto expected = output + ".mp4";
         if (!usesQtDialog || !startsInDefaultFolder || QDir::cleanPath(output_.text()) != expected || QFileInfo::exists(expected)) {
             QTextStream(stderr) << "Browse failed: explicit Qt dialog=" << usesQtDialog
@@ -298,8 +291,30 @@ public:
                                 << ", file already created=" << QFileInfo::exists(expected) << Qt::endl;
             return 1;
         }
-        choose(true);
-        return usesQtDialog && QDir::cleanPath(output_.text()) == expected ? 0 : 1;
+        choose(browse, true);
+        if (!usesQtDialog || QDir::cleanPath(output_.text()) != expected) return 1;
+        output_.setText(invalid);
+        choose(&start_, true);
+        if (!usesQtDialog || !startsInDefaultFolder || output_.text() != invalid || !start_.isEnabled() ||
+            state_.text() != "Idle" || QFileInfo::exists(expected)) {
+            QTextStream(stderr) << "Start must open Save As, preserve the filename, and stay idle on cancel" << Qt::endl;
+            return 1;
+        }
+        choose(&start_, false);
+        if (!usesQtDialog || !startsInDefaultFolder || QDir::cleanPath(output_.text()) != expected ||
+            state_.text() != "Waiting for Windows authorization..." || QFileInfo::exists(expected)) {
+            QTextStream(stderr) << "Confirming a writable output must continue Start before creating any file" << Qt::endl;
+            return 1;
+        }
+        QTimer monitor;
+        connect(&monitor, &QTimer::timeout, this, [&] {
+            if (state_.text() != "Idle") return;
+            const bool canceled = message_.text().contains("Display selection canceled");
+            QCoreApplication::exit(canceled && !QFileInfo::exists(expected) &&
+                                   !QFileInfo::exists(partialOutputPath(expected)) ? 0 : 1);
+        });
+        monitor.start(20);
+        return QApplication::exec();
     }
 
     int verifySettings(bool write) {
@@ -504,6 +519,28 @@ private:
         }
     }
 
+    QString chooseVideoOutput(QString initial, const QString& title) {
+        const QFileInfo current(initial);
+        if (initial.isEmpty() || !validateOutputDirectory(current.absolutePath()).isEmpty()) {
+            initial.clear();
+            const QStringList folders{directory_.text().trimmed(),
+                QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), QDir::homePath(), QDir::currentPath()};
+            for (const auto& folder : folders) {
+                if (folder.isEmpty() || !validateOutputDirectory(folder).isEmpty()) continue;
+                initial = QDir(folder).filePath(current.fileName());
+                break;
+            }
+        }
+        QString selected;
+        // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
+        auto path = QFileDialog::getSaveFileName(this, title, initial,
+            tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
+            QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
+        if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
+            path += selected.section("*", -1).section(')', 0, 0);
+        return path;
+    }
+
     void start() {
         if (busy_ || recording()) return;
         QString path = output_.text().trimmed();
@@ -513,7 +550,13 @@ private:
             message_.setText(tr("Choose a video output path or set the default folder"));
             return;
         }
-        const auto output = QDir::current().absoluteFilePath(path);
+        auto output = QDir::current().absoluteFilePath(path);
+        if (const auto error = validateOutputDirectory(QFileInfo(output).absolutePath()); !error.isEmpty()) {
+            message_.setText(error);
+            output = chooseVideoOutput(output, tr("Choose a writable folder for this video"));
+            if (output.isEmpty()) return;
+            output_.setText(output);
+        }
         RecordingOptions options;
         options.output = output;
         options.container = QFileInfo(output).suffix().toLower();
@@ -687,6 +730,7 @@ int main(int argc, char** argv) {
     }
     if (args.size() == 3 && args[1] == "--browse-smoke") {
         MainWindow window({}, {}, args[2] + ".ini");
+        window.show();
         return window.verifyBrowse(args[2]);
     }
     if (args.size() == 4 && args[1] == "--settings-smoke" && (args[2] == "save" || args[2] == "reload")) {
