@@ -1,9 +1,9 @@
 # wpsrecorder Windows x64 解压安装
 
 1. 将交付 ZIP 完整解压到新的可写目录，保留目录结构。
-2. 打开 `exe_cli/wpsrecorder.exe`。录制前可在 GUI 选择范围、音源和保存路径。交互录制时按 Windows 选择器提示授权。
+2. 打开 `exe_cli/wpsrecorder.exe`。界面默认显示简体中文。设置「录制范围」「音频来源」和「视频保存路径」，再点「开始录制」。系统捕获选择器使用 Windows 的显示语言。
 3. 在 PowerShell 中运行 `.\exe_cli\wpsrecorder_cli.exe --version` 或 `.\exe_cli\wpsrecorder_cli.exe --status`。Windows 拒绝程序式捕获时，定时录制可显式传入 `--pick-target`。
-4. `sample/` 中的样片可在 GUI 的 **Playback and editing** 打开。可录制和导出 MP4、MOV、AVI、FLV，WAV 是纯音频导出。
+4. `sample/` 中的样片可在「回放与剪辑」中打开。可录制和导出 MP4、MOV、AVI、FLV，WAV 是纯音频导出。
 5. 退出应用后可移除解压目录。成品视频保存到用户指定目录。保存的应用设置独立于解压目录。
 
 解压式安装保留应用旁的 Qt、FFmpeg、VC 运行库和 Qt 插件，无需把目录加入全局 PATH。目标平台为 Windows 10 1903+ 或 Windows 11 x64。`licenses/` 内有第三方随包说明，`SHA256SUMS.txt` 可用于核对解压内容。

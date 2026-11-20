@@ -13,6 +13,7 @@
 namespace wpsrecorder {
 namespace {
 class RegionSelector : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(RegionSelector)
 public:
     RegionSelector(QWidget* parent, QScreen* screen)
         : QDialog(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint), band_(QRubberBand::Rectangle, this) {

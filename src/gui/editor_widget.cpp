@@ -1,4 +1,5 @@
 #include "editor_widget.h"
+#include "gui_text.h"
 #include "cli/control_channel.h"
 #include "media/export_job.h"
 #include "media/player.h"
@@ -20,6 +21,7 @@
 namespace wpsrecorder {
 namespace {
 class EditorWidget : public QDialog {
+    Q_DECLARE_TR_FUNCTIONS(EditorWidget)
 public:
     explicit EditorWidget(QWidget* parent, const QString& initial) : QDialog(parent) {
         setWindowTitle(tr("Playback and editing"));
@@ -61,6 +63,8 @@ public:
         for (auto* button : {up, down, remove, merge}) order->addWidget(button);
         editor->addLayout(order);
         layout->addWidget(&status_);
+        status_.setWordWrap(true);
+        status_.setTextFormat(Qt::PlainText);
         layout->addWidget(&locate_);
         locate_.setEnabled(false);
         connect(&locate_, &QPushButton::clicked, this, [this] {
@@ -75,7 +79,7 @@ public:
 
         connect(open, &QPushButton::clicked, this, [this] {
             const auto path = QFileDialog::getOpenFileName(this, tr("Open video"), player_.path(),
-                tr("Video (*.mp4 *.mov *.avi *.flv)"));
+                tr("Video (*.mp4 *.mov *.avi *.flv)"), nullptr, QFileDialog::DontUseNativeDialog);
             if (!path.isEmpty()) openVideo(path);
         });
         connect(trim, &QPushButton::clicked, this, [this] {
@@ -134,7 +138,7 @@ private:
     void openVideo(const QString& path) {
         const auto error = player_.open(path);
         if (!error.isEmpty()) {
-            status_.setText(error);
+            showDiagnostic(status_, error);
             return;
         }
         filename_.setText(QFileInfo(path).fileName());
@@ -144,7 +148,7 @@ private:
         end_.setValue(end_.maximum());
         split_.setValue(duration / 2);
         editing_.setEnabled(true);
-        status_.clear();
+        showDiagnostic(status_, {});
     }
 
     EditClip currentClip() const {
@@ -154,7 +158,7 @@ private:
 
     bool check(const EditClip& clip) {
         const auto error = validateEditRange(clip.start, clip.end, player_.duration());
-        status_.setText(error);
+        showDiagnostic(status_, error);
         return error.isEmpty();
     }
 
@@ -194,7 +198,7 @@ private:
         if (busy_) return;
         for (const auto& job : jobs) {
             if (const auto error = validateOutputPath(job.output); !error.isEmpty()) {
-                status_.setText(error);
+                showDiagnostic(status_, error);
                 return;
             }
         }
@@ -204,11 +208,11 @@ private:
         player_.setEnabled(false);
         editing_.setEnabled(false);
         open_->setEnabled(false);
-        status_.setText(tr("Exporting..."));
+        showDiagnostic(status_, {}, tr("Exporting..."));
         auto* thread = QThread::create([this, jobs] {
             const auto state = requestWorker("view");
             QString error = state["error"].toString();
-            if (state["state"] == "recording") error = tr("Stop recording before exporting.");
+            if (state["state"] == "recording") error = "Stop recording before exporting.";
             int completed = 0;
             if (error.isEmpty()) {
                 for (const auto& job : jobs) {
@@ -225,8 +229,9 @@ private:
                 open_->setEnabled(true);
                 if (!lastExport.isEmpty()) lastExport_ = lastExport;
                 locate_.setEnabled(QFileInfo::exists(lastExport_));
-                status_.setText(error.isEmpty() ? tr("Saved %1 new file(s).").arg(completed) :
-                    completed ? tr("Saved %1 file(s) before the error. %2").arg(completed).arg(error) : error);
+                showDiagnostic(status_, error, tr("Saved %1 new file(s).").arg(completed));
+                if (!error.isEmpty() && completed)
+                    status_.setText(tr("Saved %1 file(s) before the error. %2").arg(completed).arg(localizedError(error)));
             }, Qt::QueuedConnection);
         });
         connect(thread, &QThread::finished, thread, &QObject::deleteLater);

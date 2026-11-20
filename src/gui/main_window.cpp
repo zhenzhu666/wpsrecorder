@@ -1,6 +1,7 @@
 #include "cli/control_channel.h"
 #include "gui/region_selector.h"
 #include "gui/editor_widget.h"
+#include "gui/gui_text.h"
 #include "support/settings.h"
 #include "support/output_file.h"
 #include <QtCore/QDir>
@@ -11,6 +12,7 @@
 #include <QtCore/QTextStream>
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
+#include <QtCore/QTranslator>
 #include <QtCore/QUrl>
 #include <QtGui/QCloseEvent>
 #ifdef WPSRECORDER_TEST_GUI
@@ -32,6 +34,7 @@
 #include <QtWidgets/QSpinBox>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -44,6 +47,7 @@ constexpr bool synthetic = false;
 #endif
 
 class MainWindow : public QWidget {
+    Q_DECLARE_TR_FUNCTIONS(MainWindow)
 public:
     MainWindow(QString smoke, const QString& initialOutput, const QString& fixtureSettings = {})
         : smoke_(std::move(smoke)),
@@ -94,6 +98,7 @@ public:
         layout->addLayout(form);
         layout->addWidget(&state_);
         message_.setWordWrap(true);
+        message_.setTextFormat(Qt::PlainText);
         layout->addWidget(&message_);
         auto* buttons = new QHBoxLayout;
         for (auto* button : {&start_, &pause_, &stop_, &locate_}) buttons->addWidget(button);
@@ -113,7 +118,8 @@ public:
         output_.setText(initialOutput);
         if (!smoke_.isEmpty()) audio_.setCurrentIndex(3);
         connect(chooseDirectory, &QPushButton::clicked, this, [this] {
-            const auto path = QFileDialog::getExistingDirectory(this, tr("Default output folder"), directory_.text());
+            const auto path = QFileDialog::getExistingDirectory(this, tr("Default output folder"), directory_.text(),
+                QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
             if (!path.isEmpty()) directory_.setText(path);
         });
         connect(&save_, &QPushButton::clicked, this, [this] {
@@ -124,7 +130,7 @@ public:
             const auto directory = directory_.text().trimmed();
             if (!directory.isEmpty()) {
                 if (const auto error = validateOutputDirectory(directory); !error.isEmpty()) {
-                    message_.setText(error);
+                    showDiagnostic(message_, error);
                     return;
                 }
             }
@@ -133,7 +139,7 @@ public:
                 QSize(width_.value(), height_.value()), fps_.value(),
                 audio_.currentData().toString(), countdown_.currentText().toInt()};
             const auto error = saveSettings(settingsFile_, settings);
-            message_.setText(error.isEmpty() ? tr("Settings saved") : error);
+            showDiagnostic(message_, error, tr("Settings saved"));
         });
         connect(&screenshot_, &QPushButton::clicked, this, [this] { screenshot(); });
         connect(&media_, &QPushButton::clicked, this, [this] {
@@ -144,7 +150,7 @@ public:
             const auto path = chooseVideoOutput(output_.text().trimmed(), tr("Video output"));
             if (!path.isEmpty()) {
                 output_.setText(path);
-                message_.setText(validateOutputPath(path));
+                showDiagnostic(message_, validateOutputPath(path));
             }
         });
         connect(&start_, &QPushButton::clicked, this, [this] { start(); });
@@ -174,6 +180,24 @@ public:
     }
 
 #ifdef WPSRECORDER_TEST_GUI
+    int verifyChinese() {
+        const auto labels = findChildren<QLabel*>();
+        const bool labeled = std::any_of(labels.cbegin(), labels.cend(),
+                                        [](const QLabel* label) { return label->text() == "视频保存路径"; });
+        QFileDialog dialog;
+        dialog.setOption(QFileDialog::DontUseNativeDialog);
+        if (!labeled || start_.text() != "开始录制" || state_.text() != "空闲" ||
+            target_.itemText(2) != "主屏幕区域" || media_.text() != "回放与剪辑" ||
+            !dialog.labelText(QFileDialog::FileName).contains("文件名")) {
+            QTextStream(stderr) << "Simplified Chinese GUI or Qt dialog translation is missing" << Qt::endl;
+            return 1;
+        }
+        start_.click();
+        const auto sample = localizedError("Cannot create files in D:/ (Windows error 5). Use Browse to choose a writable folder.");
+        return message_.text() == "请选择视频保存路径，或设置默认保存目录。" &&
+               sample.contains("Windows 错误 5") && sample.contains("D:/") ? 0 : 1;
+    }
+
     void verifyCountdown(int seconds, const QString& output, bool cancelFirst) {
         countdown_.setCurrentText(QString::number(seconds));
         auto* monitor = new QTimer(this);
@@ -437,7 +461,7 @@ private:
 
     void showErrorOrRefresh(const QJsonObject& reply) {
         if (reply.contains("error")) {
-            message_.setText(reply["error"].toString());
+            showDiagnostic(message_, reply["error"].toString());
             if (!smoke_.isEmpty()) {
                 QTextStream(stderr) << reply["error"].toString() << Qt::endl;
                 QCoreApplication::exit(1);
@@ -508,11 +532,11 @@ private:
         if (QFileInfo(path).suffix().isEmpty()) path += ".png";
         const auto output = QDir::current().absoluteFilePath(path);
         if (const auto error = validateOutputPath(output); !error.isEmpty()) {
-            message_.setText(error);
+            showDiagnostic(message_, error);
             return;
         }
         const Completion complete = [this](const QJsonObject& reply) {
-            message_.setText(reply.contains("error") ? reply["error"].toString() : tr("Screenshot saved"));
+            showDiagnostic(message_, reply["error"].toString(), tr("Screenshot saved"));
         };
         if (recording()) {
             const auto command = "shot " + output.toUtf8().toBase64();
@@ -572,7 +596,7 @@ private:
         }
         auto output = QDir::current().absoluteFilePath(path);
         if (const auto error = validateOutputDirectory(QFileInfo(output).absolutePath()); !error.isEmpty()) {
-            message_.setText(error);
+            showDiagnostic(message_, error);
             output = chooseVideoOutput(output, tr("Choose a writable folder for this video"));
             if (output.isEmpty()) return;
             output_.setText(output);
@@ -586,7 +610,7 @@ private:
         options.audio = audio_.currentData().toString();
         options.countdownSeconds = countdown_.currentText().toInt();
         if (const auto error = validateOptions(options); !error.isEmpty()) {
-            message_.setText(error);
+            showDiagnostic(message_, error);
             return;
         }
         QStringList args{"--start", "--output", output, "--audio", options.audio,
@@ -595,7 +619,7 @@ private:
                          "--countdown", QString::number(options.countdownSeconds)};
         if (!appendTarget(args)) return;
         if (synthetic) args << "--pick-target";
-        message_.clear();
+        showDiagnostic(message_, {});
         start_.setEnabled(false);
         state_.setText(tr("Waiting for Windows authorization..."));
         const auto recorder = recorder_;
@@ -624,7 +648,7 @@ private:
 
     void stop(bool closeAfter) {
         if (busy_) return;
-        message_.clear();
+        showDiagnostic(message_, {});
         state_.setText(tr("Saving recording..."));
         submit([] { return requestWorker("stop"); }, [this, closeAfter](const QJsonObject& reply) {
             activeOutput_.clear();
@@ -753,7 +777,16 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     app.setApplicationName(synthetic ? "wpsrecorder-phase3-test" : "wpsrecorder");
     const auto args = app.arguments();
+    QTranslator qtChinese, appChinese;
+    if (!synthetic || args.value(1) == "--zh-cn-smoke") {
+        if (qtChinese.load(":/translations/qtbase_zh_CN.qm")) app.installTranslator(&qtChinese);
+        if (appChinese.load(":/translations/wpsrecorder_zh_CN.qm")) app.installTranslator(&appChinese);
+    }
 #ifdef WPSRECORDER_TEST_GUI
+    if (args.size() == 3 && args[1] == "--zh-cn-smoke") {
+        MainWindow window({}, {}, args[2]);
+        return window.verifyChinese();
+    }
     if (args.size() == 2 && args[1] == "--region-smoke") return regionSmoke();
     if (args.size() == 4 && args[1] == "--editor-smoke") return editorSmoke(args[2], args[3]);
     if (args.size() == 4 && (args[1] == "--countdown-smoke" || args[1] == "--countdown-cancel-smoke")) {

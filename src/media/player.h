@@ -1,5 +1,6 @@
 #pragma once
 #include "media_reader.h"
+#include <QtCore/QCoreApplication>
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QTimer>
 #include <QtWidgets/QDialog>
@@ -10,6 +11,7 @@
 
 namespace wpsrecorder {
 class PlayerWidget : public QWidget {
+    Q_DECLARE_TR_FUNCTIONS(PlayerWidget)
 public:
     explicit PlayerWidget(QWidget* parent = nullptr);
     QString open(const QString& path);

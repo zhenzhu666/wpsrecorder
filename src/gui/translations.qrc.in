@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/translations">
+        <file alias="wpsrecorder_zh_CN.qm">@app_chinese_catalog@</file>
+        <file alias="qtbase_zh_CN.qm">@qt_chinese_catalog@</file>
+    </qresource>
+</RCC>

@@ -318,17 +318,17 @@ struct VideoCapture::Impl {
             type.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
             if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
                 return "Cannot register the capture consent window";
-            PickerHost owner{CreateWindowExW(0, type.lpszClassName, L"wpsrecorder display consent",
+            PickerHost owner{CreateWindowExW(0, type.lpszClassName, L"wpsrecorder 录屏授权",
                 WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 390, 140,
                 nullptr, nullptr, module, nullptr)};
             if (!owner.window || !CreateWindowExW(0, L"BUTTON",
-                window ? L"Choose the requested window" : L"Choose the primary display",
+                window ? L"选择要录制的窗口" : L"选择主屏幕",
                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 16, 12, 330, 36, owner.window,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)), module, nullptr))
                 return "Cannot create the capture consent window";
             CreateWindowExW(0, L"STATIC",
-                window ? L"In the picker, choose Share your window and select the same app."
-                       : L"In the picker, choose Share your screen and select the primary display.",
+                window ? L"在 Windows 选择器中切换到「共享你的窗口」，选择同一个窗口。"
+                       : L"在 Windows 选择器中切换到「共享你的屏幕」，选择主屏幕。",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 16, 55, 340, 50, owner.window, nullptr, module, nullptr);
             ShowWindow(owner.window, SW_SHOWNORMAL);
 

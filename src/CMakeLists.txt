@@ -70,7 +70,7 @@ file(TO_CMAKE_PATH "${windows_sdk}" windows_sdk)
 find_path(CPPWINRT_INCLUDE NAMES winrt/Windows.Graphics.Capture.h
     PATHS "${windows_sdk}/Include/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/cppwinrt" NO_DEFAULT_PATH REQUIRED)
 target_sources(wpsrecorder_recording PRIVATE recording/video_capture.cpp
-    media/media_reader.cpp media/editor.cpp media/export_job.cpp media/player.cpp)
+    media/media_reader.cpp media/editor.cpp media/export_job.cpp media/player.cpp gui/gui_text.cpp)
 target_include_directories(wpsrecorder_recording PRIVATE "${CPPWINRT_INCLUDE}")
 target_compile_definitions(wpsrecorder_recording PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_link_libraries(wpsrecorder_recording PRIVATE d3d11 dxgi dwmapi ole32 windowsapp)
@@ -84,8 +84,22 @@ endfunction()
 
 add_recorder_cli(wpsrecorder_cli)
 
+find_program(QT_LRELEASE lrelease PATHS "${VCPKG_INSTALLED_ROOT}/tools/qt5/bin" NO_DEFAULT_PATH REQUIRED)
+set(qt_chinese_catalog "${VCPKG_INSTALLED_ROOT}/share/qt5/translations/qtbase_zh_CN.qm")
+if(NOT EXISTS "${qt_chinese_catalog}")
+    message(FATAL_ERROR "Qt Simplified Chinese widget translations are missing")
+endif()
+set(app_chinese_catalog "${CMAKE_CURRENT_BINARY_DIR}/wpsrecorder_zh_CN.qm")
+set(chinese_source "${CMAKE_CURRENT_SOURCE_DIR}/gui/wpsrecorder_zh_CN.ts")
+add_custom_command(OUTPUT "${app_chinese_catalog}"
+    COMMAND "${QT_LRELEASE}" "${chinese_source}" -qm "${app_chinese_catalog}"
+    DEPENDS "${chinese_source}" VERBATIM)
+configure_file(gui/translations.qrc.in gui-translations.qrc @ONLY)
+qt5_add_resources(gui_translations "${CMAKE_CURRENT_BINARY_DIR}/gui-translations.qrc")
+
 function(add_recorder_gui target)
-    add_executable(${target} ${ARGN} gui/main_window.cpp gui/region_selector.cpp gui/editor_widget.cpp cli/control_channel.cpp)
+    add_executable(${target} ${ARGN} gui/main_window.cpp gui/region_selector.cpp gui/editor_widget.cpp
+        cli/control_channel.cpp ${gui_translations})
     target_compile_definitions(${target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(${target} PRIVATE wpsrecorder_recording advapi32 psapi)
     phase1_runtime(${target})
@@ -116,6 +130,7 @@ install(FILES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION bin COMPONENT Run
 install(FILES "${FFMPEG_ROOT}/LICENSE.txt" DESTINATION licenses RENAME FFmpeg-LICENSE.txt COMPONENT Runtime)
 install(FILES "${VCPKG_INSTALLED_ROOT}/share/qt5-base/copyright" DESTINATION licenses RENAME Qt-base-copyright.txt COMPONENT Runtime)
 install(FILES "${VCPKG_INSTALLED_ROOT}/share/qt5-multimedia/copyright" DESTINATION licenses RENAME Qt-multimedia-copyright.txt COMPONENT Runtime)
+install(FILES "${VCPKG_INSTALLED_ROOT}/share/qt5-translations/copyright" DESTINATION licenses RENAME Qt-translations-copyright.txt COMPONENT Runtime)
 install(CODE "
     foreach(binary wpsrecorder.exe wpsrecorder_cli.exe)
         execute_process(COMMAND \"${Python3_EXECUTABLE}\" -B

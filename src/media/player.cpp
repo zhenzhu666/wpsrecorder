@@ -1,4 +1,5 @@
 #include "player.h"
+#include "gui/gui_text.h"
 #include "recording/audio_mixer.h"
 #include <QtCore/QSignalBlocker>
 #include <QtMultimedia/QAudioDeviceInfo>
@@ -35,6 +36,8 @@ PlayerWidget::PlayerWidget(QWidget* parent) : QWidget(parent) {
     controls->addWidget(full);
     layout->addLayout(controls);
     layout->addWidget(&notice_);
+    notice_.setWordWrap(true);
+    notice_.setTextFormat(Qt::PlainText);
 
     full_.setWindowTitle(tr("Preview · Esc to exit"));
     auto* fullLayout = new QVBoxLayout(&full_);
@@ -174,8 +177,8 @@ void PlayerWidget::refresh() {
     play_.setEnabled(video_ != nullptr);
     slider_.setEnabled(video_ != nullptr);
     play_.setText(clock_.isValid() ? tr("Pause") : tr("Play"));
-    time_.setText(QString("%1 / %2 s").arg(position_, 0, 'f', 2).arg(duration_, 0, 'f', 2));
-    notice_.setText(error_.isEmpty() ? audioWarning_ : error_);
+    time_.setText(tr("%1 / %2 s").arg(position_, 0, 'f', 2).arg(duration_, 0, 'f', 2));
+    showDiagnostic(notice_, error_, audioWarning_);
     if (!slider_.isSliderDown()) {
         const QSignalBlocker blocked(&slider_);
         slider_.setValue(duration_ > 0 ? qRound(slider_.maximum() * position_ / duration_) : 0);
