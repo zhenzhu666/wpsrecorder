@@ -18,7 +18,6 @@
 #include <QtCore/QRegularExpression>
 #include <QtGui/QMouseEvent>
 #endif
-#include <QtGui/QDesktopServices>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QDoubleSpinBox>
@@ -163,7 +162,7 @@ public:
             stop(false);
         });
         connect(&locate_, &QPushButton::clicked, this, [this] {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(lastOutput_).absolutePath()));
+            showSavedFolder(this, lastOutput_);
         });
         connect(&poll_, &QTimer::timeout, this, [this] { refresh(); });
         showView();
@@ -293,6 +292,25 @@ public:
         }
         choose(browse, true);
         if (!usesQtDialog || QDir::cleanPath(output_.text()) != expected) return 1;
+        const auto folder = directory_.text();
+        const QDir captureFolder(QDir(folder).filePath("capture"));
+        if (!QDir().mkpath(captureFolder.absolutePath())) return 1;
+        output_.setText(captureFolder.filePath("recording.mp4"));
+        directory_.setText(QDir(folder).filePath("missing"));
+        bool screenshotDefaultsToWritableFolder = false;
+        QTimer::singleShot(0, this, [&] {
+            auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            screenshotDefaultsToWritableFolder =
+                dialog->selectedFiles().value(0) == captureFolder.filePath("screenshot.png");
+            dialog->reject();
+        });
+        screenshot_.click();
+        if (!screenshotDefaultsToWritableFolder) {
+            QTextStream(stderr) << "Screenshot must suggest a writable folder and preserve the PNG filename" << Qt::endl;
+            return 1;
+        }
+        directory_.setText(folder);
         output_.setText(invalid);
         choose(&start_, true);
         if (!usesQtDialog || !startsInDefaultFolder || output_.text() != invalid || !start_.isEnabled() ||
@@ -484,7 +502,7 @@ private:
     void screenshot() {
         if (busy_) return;
         auto path = QFileDialog::getSaveFileName(this, tr("Save screenshot"),
-            QDir(directory_.text()).filePath("screenshot.png"), tr("PNG image (*.png)"), nullptr,
+            writableSaveHint(QDir(directory_.text().trimmed()).filePath("screenshot.png")), tr("PNG image (*.png)"), nullptr,
             QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
         if (path.isEmpty()) return;
         if (QFileInfo(path).suffix().isEmpty()) path += ".png";
@@ -519,21 +537,23 @@ private:
         }
     }
 
-    QString chooseVideoOutput(QString initial, const QString& title) {
-        const QFileInfo current(initial);
-        if (initial.isEmpty() || !validateOutputDirectory(current.absolutePath()).isEmpty()) {
-            initial.clear();
-            const QStringList folders{directory_.text().trimmed(),
-                QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), QDir::homePath(), QDir::currentPath()};
-            for (const auto& folder : folders) {
-                if (folder.isEmpty() || !validateOutputDirectory(folder).isEmpty()) continue;
-                initial = QDir(folder).filePath(current.fileName());
-                break;
-            }
+    QString writableSaveHint(const QString& path) {
+        const QFileInfo current(path);
+        if (!path.isEmpty() && validateOutputDirectory(current.absolutePath()).isEmpty()) return path;
+        const QFileInfo video(activeOutput_.isEmpty() ? output_.text().trimmed() : activeOutput_);
+        const QStringList folders{directory_.text().trimmed(), video.absolutePath(),
+            QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), QDir::homePath(), QDir::currentPath()};
+        for (const auto& folder : folders) {
+            if (folder.isEmpty() || !validateOutputDirectory(folder).isEmpty()) continue;
+            return QDir(folder).filePath(current.fileName());
         }
+        return current.fileName();
+    }
+
+    QString chooseVideoOutput(const QString& initial, const QString& title) {
         QString selected;
         // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
-        auto path = QFileDialog::getSaveFileName(this, title, initial,
+        auto path = QFileDialog::getSaveFileName(this, title, writableSaveHint(initial),
             tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
             QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite);
         if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
@@ -604,6 +624,7 @@ private:
 
     void stop(bool closeAfter) {
         if (busy_) return;
+        message_.clear();
         state_.setText(tr("Saving recording..."));
         submit([] { return requestWorker("stop"); }, [this, closeAfter](const QJsonObject& reply) {
             activeOutput_.clear();
@@ -612,12 +633,16 @@ private:
                 showErrorOrRefresh(reply);
                 return;
             }
-            if (reply.contains("output")) lastOutput_ = reply["output"].toString();
+            if (reply.contains("output")) {
+                lastOutput_ = reply["output"].toString();
+                message_.setText(tr("Recording saved"));
+            }
             view_ = {};
             showView();
             if (smoke_ == "stop") {
-                if (locate_.isEnabled()) QTextStream(stdout) << "gui_output_ready" << Qt::endl;
-                QCoreApplication::exit(locate_.isEnabled() ? 0 : 1);
+                const bool saved = locate_.isEnabled() && message_.text() == tr("Recording saved");
+                if (saved) QTextStream(stdout) << "gui_output_ready" << Qt::endl;
+                QCoreApplication::exit(saved ? 0 : 1);
             }
             if (closeAfter) {
                 closeApproved_ = true;
@@ -678,11 +703,20 @@ static int regionSmoke() {
 static int editorSmoke(const QString& source, const QString& output) {
     bool clicked = false;
     bool accepted = false;
+    bool checkingFolder = false;
+    bool folderShown = false;
     QTimer timer;
     QObject::connect(&timer, &QTimer::timeout, [&] {
         auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
         if (!dialog) return;
         if (auto* chooser = qobject_cast<QFileDialog*>(dialog)) {
+            if (checkingFolder) {
+                folderShown = chooser->testOption(QFileDialog::ReadOnly) &&
+                              chooser->directory().absolutePath() == QFileInfo(output).absolutePath() &&
+                              chooser->windowTitle() == "Saved files";
+                chooser->reject();
+                return;
+            }
             chooser->selectFile(output);
             dialog->accept();
         } else if (!clicked) {
@@ -694,16 +728,22 @@ static int editorSmoke(const QString& source, const QString& output) {
             end->setValue(0.8);
             clicked = true;
             QTimer::singleShot(0, button, &QPushButton::click);
-        } else if (auto* status = dialog->findChild<QLabel*>("editStatus")) {
-            const auto* locate = dialog->findChild<QPushButton*>("editLocate");
+        } else if (auto* status = dialog->findChild<QLabel*>("editStatus"); status && !checkingFolder) {
+            auto* locate = dialog->findChild<QPushButton*>("editLocate");
             accepted = status->text().startsWith("Saved 1") && QFileInfo::exists(output) &&
                        locate && locate->isEnabled();
-            if (accepted) dialog->accept();
+            if (accepted) {
+                checkingFolder = true;
+                QTimer::singleShot(0, dialog, [locate, dialog] {
+                    locate->click();
+                    dialog->accept();
+                });
+            }
         }
     });
     timer.start(15);
     wpsrecorder::showMediaEditor(nullptr, source);
-    return accepted ? 0 : 1;
+    return accepted && folderShown ? 0 : 1;
 }
 #endif
 

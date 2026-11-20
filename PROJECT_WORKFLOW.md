@@ -3,7 +3,7 @@
 - 日期：2026-11-20，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
-- **当前阶段** Phase 8 T028 本机用户验收中。用户已确认录制、内置回放和剪辑导出可用，并复验通过 Browse 选路径、录像落盘和播放。任务书的无选择器 CLI 定时和后台录制已在本机实测通过。独立 Windows 未验证。
+- **当前阶段** Phase 8 T028 本机用户验收中。用户已确认录制、内置回放和剪辑导出可用，并复验通过 Browse 选路径、录像落盘和播放。Windows MCP 已完成一轮合成窗口 GUI 技术自验，修正并复测截图目录、停止反馈和保存目录查看。任务书的无选择器 CLI 定时和后台录制已在本机实测通过。独立 Windows 未验证。
 - Phase 8 逐批进度见 [实施表](docs/phase8-hardening-plan.md)，本机及独立 Windows 使用 [同一交付包](docs/build-phase8.md)，证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
 - Phase 6 复跑与证据见 [运行与验证](docs/build-phase6.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-6-五格式播放与剪辑)。原始证据在 work/runs/phase6/ 和 work/runs/formats/。
@@ -33,4 +33,4 @@
 - Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **下一步** 保存路径恢复包已完成解压后自验。D 盘根目录不可写时，Start 打开保存对话框，确认后直接继续当前录制流程。可写路径通过合成录制和完整解码，相关回归 3/3。使用新包继续[一轮本机走查](docs/build-phase8.md#本机集中走查)，独立 Windows 结果待回传。30 秒无选择器 CLI、后台启停、真实区域双路电平、18 秒有声窗口、GUI 主屏、回放和剪辑已有通过证据。有声窗口早期缺音在复测中未复现。主屏长录保留用户对 8 分 27 秒结果的验收意见，原定 600 秒与第三组标记尚未覆盖。
+- **下一步** 本机合成窗口 GUI 走查和修复包复测已记录在[验收矩阵](docs/acceptance.md#phase-8-基础-mvp-闸门)。本机用户确认和独立 Windows 验收待回传。30 秒无选择器 CLI、后台启停、真实区域双路电平、18 秒有声窗口、GUI 主屏、回放和剪辑已有通过证据。有声窗口早期缺音在复测中未复现。主屏长录保留用户对 8 分 27 秒结果的验收意见，原定 600 秒与第三组标记尚未覆盖。

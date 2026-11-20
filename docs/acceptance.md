@@ -56,6 +56,8 @@ AC-05 的点击高亮不作为必交；若后续选择，须单独提案并增�
 
 ### Phase 8 补测记录
 
+- 2026-11-20 使用 Windows MCP 操作解压交付版完成一轮合成窗口 GUI 走查。Start 从 `D:/` 恢复保存路径，在系统选择器授予指定合成窗口捕获。真实录制暂停时计时保持 9.2 秒，继续后推进。截图、停止落盘、内置回放、2 秒裁剪、两个 1 秒分段、3 秒合并和合并成片重新播放均通过。原片、编辑成片和 PNG 均完整解码。真实 GUI 重启后恢复可写设置目录和 25 FPS，随后按原字节恢复应用原有设置。
+- 同轮修复截图继续建议不可写目录、停止后保留上一条截图提示、Windows ShellExecute 返回错误 5 后打开目录按钮无反馈。真机复测确认截图默认使用录像所在的可写目录，停止后显示 **Recording saved**，5 秒倒数内取消后回到 Idle 且没有成品或 `.part`。最终解压包在复现 Shell 错误 5 时显示只读 **Saved files** 浏览窗口。新增回归在对应修复前分别失败，修复后通过。增加目录回退前 CTest 15/15，排除已知失败的程序式 WGC 窗口用例。最终代码的录制、格式、播放与设置回归 4/4。最终 ZIP 校验及干净 PATH 版本查询通过。GUI 运行与媒体证据见 `work/runs/phase8/gui-customer-20261120-212348/`。
 - 2026-11-20 将不可写路径恢复接入 **Start**。解压正式 GUI 后复现输出文件与默认目录同时指向 `D:/`。Start 在申请采集授权前弹出保存对话框，预选项目内可写目录并保留文件名。取消后保持 Idle，路径不变且无文件。再次 Start 并保存后回填新路径，直接进入主屏授权提示。关闭提示后回到 Idle，保留新路径。系统捕获选择器未确认。用同一确认路径及解压运行库合成录制，MP4 为 1.000 秒、15 帧，完整解码，未留下 `.part`。新增用例在修复前失败，修复后 `phase2.foundation`、`phase4.gui_session`、`phase8.gui_settings` 通过 3/3。新包完成 CRC 和哈希校验，解压 EXE 与 Release 构建一致，干净 PATH 下 CLI 输出 `0.0.1`。证据见 `work/runs/phase8/start-output-recovery-20261120-092918/`。
 - 之前仅经由 **Browse…** 恢复路径的验证记录见 `work/runs/phase8/gui-output-self-acceptance-20261120-091202/`。
 - 2026-11-20 用户报告选择记事本后出现主屏提示，选整屏后创建 `.part` 被拒。旧主屏错误路径只用于主屏和区域，修复版在授权小窗区分窗口与屏幕模式，遇到错选后提示如何切换 **Capture range**，保留选错目标时拒绝录制的判断。只读原生目录句柄检查确认 `D:\` 的创建文件权限返回 Windows 错误 5，项目 `work/` 子目录允许创建。旧合成 GUI 在该根目录路径仍进入授权，修复后在授权前拒绝，未产生文件。另补测残留 `.part` 在授权前拦截且保留，Release 受影响的 `phase2.foundation`、`phase3.cli_contract`、`phase4.gui_session`、`phase5.capture_scope`、`phase7.failures`、`phase8.gui_settings` 共 6/6 通过。新 `phase8-start-fix.zip` 完成 CRC 和哈希核对，两项解压 EXE 与编译产物一致，CLI 在系统目录 PATH 下返回 `0.0.1`。证据见 `work/runs/phase8/gui-acceptance-fix-20261120-090254/`。修复包的真机选择器与集中用户走查待复验。

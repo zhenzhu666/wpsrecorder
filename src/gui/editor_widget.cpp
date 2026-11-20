@@ -8,6 +8,7 @@
 #include <QtCore/QThread>
 #include <QtCore/QUrl>
 #include <QtGui/QDesktopServices>
+#include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QFormLayout>
@@ -63,7 +64,7 @@ public:
         layout->addWidget(&locate_);
         locate_.setEnabled(false);
         connect(&locate_, &QPushButton::clicked, this, [this] {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(lastExport_).absolutePath()));
+            showSavedFolder(this, lastExport_);
         });
         editing_.setEnabled(false);
         start_.setObjectName("editStart");
@@ -248,5 +249,20 @@ private:
 void showMediaEditor(QWidget* parent, const QString& initialFile) {
     EditorWidget dialog(parent, initialFile);
     dialog.exec();
+}
+
+void showSavedFolder(QWidget* parent, const QString& filename) {
+    const QFileInfo file(filename);
+    const auto folder = file.absolutePath();
+    if (QDesktopServices::openUrl(QUrl::fromLocalFile(folder))) return;
+
+    QFileDialog files(parent, QObject::tr("Saved files"), folder);
+    files.setOptions(QFileDialog::DontUseNativeDialog | QFileDialog::ReadOnly);
+    files.setLabelText(QFileDialog::Reject, QObject::tr("Close"));
+    if (auto* buttons = files.findChild<QDialogButtonBox*>()) {
+        if (auto* open = buttons->button(QDialogButtonBox::Open)) open->hide();
+    }
+    files.selectFile(file.fileName());
+    files.exec();
 }
 }
