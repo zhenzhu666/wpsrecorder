@@ -29,17 +29,16 @@
 
 后台录制中应返回 `recording` 和递增的帧数，停止后应返回 `idle`。两个 MP4 应能打开播放。主屏直录在 WGC 的 `CreateForMonitor` 返回 `0x80070005` 时尝试 DXGI Desktop Duplication，DXGI 拒绝访问时报告错误。窗口、区域和显式选择器走各自原有的路径。 [Microsoft DXGI 桌面复制说明](https://learn.microsoft.com/windows/win32/direct3ddxgi/desktop-dup-api)
 
-## 本机补测
+## 本机集中走查
 
-集中验收使用 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8.zip`。解压后双击 `exe_cli/wpsrecorder.exe`。
+解压原交付包 `wpsrecorder-basic-0.0.1-win-x64-phase8.zip`，打开 `exe_cli/wpsrecorder.exe`。准备一个可写的输出目录和一页只含测试文字的记事本，把主屏上的个人内容收起。全程可用 **No audio**。主屏直录、CLI、双路混音和四格式专项已有结果，本轮只走下面这一条 GUI 流程。
 
-主屏和区域录制会先打开 **wpsrecorder display consent** 小窗。点击 **Choose the primary display** 后，在 Windows 选择器左上角切到「共享你的屏幕」，选主显示器并确认。窗口录制则在「共享你的窗口」中选中所需窗口。
+1. **5 秒倒数并取消。** 用 **Video output → Browse…** 选择新文件 `cancel-test.mp4`，设 **Capture range → Window** 和 **Countdown (s) → 5**。点 **Start**，先在软件的窗口列表选记事本，再点 **Choose the requested window**，在 Windows 选择器的「共享你的窗口」里选同一个记事本。回到主界面看到数字后，趁倒数未结束点 **Cancel countdown**。应回到 **Idle**，目录里没有 `cancel-test.mp4` 或 `cancel-test.mp4.part`。
+2. **3 秒倒数后录一段区域视频。** 换新文件 `region-test.mp4`，设 **Region on primary display** 和 **Countdown (s) → 3**。点 **Start** 后拖出一个包含测试文字的矩形，松开鼠标确认选区。尽量把录屏主界面留在选区外。点 **Choose the primary display**，在 Windows 选择器左上角切到「共享你的屏幕」，选主显示器并确认。观察 `3 → 2 → 1`，之后应进入 **Recording**。录几秒后点 **Pause**，等两三秒核对计时停住，再点 **Resume**。录制中点 **Screenshot** 保存 `region-shot.png`，最后点 **Stop**。应成功落盘，录像和截图都只包含框内画面，文字比例正常。输出比例不同时，成片可能有黑边。
+3. **沿着刚录的文件体验剪辑。** 点 **Show output folder** 找到 `region-test.mp4`，在 **Playback and editing** 里播放。设 `Start = 0`、`End = 2`，点 **Export interval…** 另存为 `region-clip.mp4`。用 **Show export folder** 找到并打开剪辑文件，确认它可以播放约两秒，原录像仍在。如果上一步没生成录像，可以用包里的 `sample/wpsrecorder-sample.mp4` 继续体验编辑。
+4. **保存设置并重启一次。** 在主界面用 **Default output folder** 旁的 **Browse…** 选择刚用的目录，设置 `1280 × 720`、`25 FPS`、**No audio** 和 `3` 秒倒数。点 **Save settings**，看到 **Settings saved** 后关闭软件，再打开核对这几项。
 
-1. 用 **Video output → Browse…** 选择可写目录和新文件名，确认主窗口回填路径。选择 **Window**，设置 **Countdown (s)** 为 **0**，点 **Start** 后在 Windows 选择器选择空白记事本，确认随即进入录制。点 **Stop**，确认文件保存。
-2. 使用新文件名分别以 **3** 和 **5** 秒重试。Windows 授权后，主界面应逐秒显示 **Recording starts in 3 s** 或 **5 s**，数字归零后开始录制。在一次倒数内点 **Cancel countdown**，确认没有生成成品，再次点击 **Start** 可以重新授权和录制。需要核对麦克风时选择 **Microphone**，使用合成测试音，确认电平和成片声音。
-3. 用新的输出文件名测试 **Region on primary display**。在只显示合成内容的主屏框选一块区域，确认主显示器。录制中点 **Pause**，检查计时暂停，再点 **Resume** 和 **Screenshot**。保存 PNG 后点 **Stop**，检查录像和截图内容都在框内，成片没有压扁文字。
-4. 使用 **Show output folder** 定位 MP4，进 **Playback and editing** 回放并用 **Export interval…** 另存一段。用 **Show export folder** 找到新文件，确认能播放且原视频仍在。
-5. 用 **Save settings** 保存默认目录、分辨率、帧率和音源，关闭再打开，确认设置保留。回传各步骤的通过情况及遇到的报错。
+这一轮只需报有问题的步骤、你点了什么，以及看到的提示。某一步卡住可以先跳过，继续做其他能完成的步骤。同一问题无需反复尝试。如果都顺利，回复「本机整轮通过」即可。独立电脑的检查另见[独立 Windows 验收](#独立-windows-验收)，每台独立验收机器做一次即可。
 
 ## 自动与真机复测命令
 
