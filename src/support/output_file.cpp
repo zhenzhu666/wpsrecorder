@@ -13,6 +13,22 @@ std::wstring nativePath(const QString& path) {
 }
 }
 
+QString validateOutputDirectory(const QString& path) {
+    const QFileInfo parent(path);
+    if (!parent.exists() || !parent.isDir() || !parent.isWritable())
+        return "Output directory is missing or not writable. Choose an existing writable folder.";
+    const auto absolute = parent.absoluteFilePath();
+    const HANDLE directory = CreateFileW(nativePath(absolute).c_str(), FILE_ADD_FILE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (directory == INVALID_HANDLE_VALUE) {
+        const auto error = GetLastError();
+        return QString("Cannot create files in %1 (Windows error %2). Use Browse to choose a writable folder.")
+            .arg(absolute).arg(error);
+    }
+    CloseHandle(directory);
+    return {};
+}
+
 QString validateOutputPath(const QString& path) {
     const QString normalized = QDir::fromNativeSeparators(path);
     static const QRegularExpression absolute(R"(^([A-Za-z]:/|//[^/]+/[^/]+/))");
@@ -27,18 +43,7 @@ QString validateOutputPath(const QString& path) {
     const QFileInfo info(QDir::cleanPath(normalized));
     if (info.exists() || info.isSymLink())
         return "Output already exists; refusing to overwrite. Choose a new filename.";
-    const QFileInfo parent(info.absolutePath());
-    if (!parent.exists() || !parent.isDir() || !parent.isWritable())
-        return "Output directory is missing or not writable. Choose an existing writable folder.";
-    const HANDLE directory = CreateFileW(nativePath(parent.filePath()).c_str(), FILE_ADD_FILE,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-    if (directory == INVALID_HANDLE_VALUE) {
-        const auto error = GetLastError();
-        return QString("Cannot create files in %1 (Windows error %2). Use Browse to choose a writable folder.")
-            .arg(parent.filePath()).arg(error);
-    }
-    CloseHandle(directory);
-    return {};
+    return validateOutputDirectory(info.absolutePath());
 }
 
 std::unique_ptr<QFile> createOutputFile(const QString& path, QString& error) {

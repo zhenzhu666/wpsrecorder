@@ -143,10 +143,16 @@ public:
             QString selected;
             // The recorder creates the file later. Keep Windows Shell save checks out of path selection.
             auto initial = output_.text().trimmed();
-            if (initial.isEmpty()) initial = directory_.text().trimmed();
-            if (initial.isEmpty()) {
-                const auto movies = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-                initial = QFileInfo(movies).isDir() ? movies : QDir::homePath();
+            const QFileInfo current(initial);
+            if (initial.isEmpty() || !validateOutputDirectory(current.absolutePath()).isEmpty()) {
+                initial.clear();
+                const QStringList folders{directory_.text().trimmed(),
+                    QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), QDir::homePath(), QDir::currentPath()};
+                for (const auto& folder : folders) {
+                    if (folder.isEmpty() || !validateOutputDirectory(folder).isEmpty()) continue;
+                    initial = QDir(folder).filePath(current.fileName());
+                    break;
+                }
             }
             auto path = QFileDialog::getSaveFileName(this, tr("Video output"), initial,
                 tr("MP4 (*.mp4);;MOV (*.mov);;AVI (*.avi);;FLV (*.flv)"), &selected,
@@ -264,6 +270,9 @@ public:
 
     int verifyBrowse(const QString& output) {
         bool usesQtDialog = false;
+        bool startsInDefaultFolder = false;
+        directory_.setText(QFileInfo(output).absolutePath());
+        output_.setText(QFileInfo(output).absoluteDir().filePath("missing/output.mp4"));
         const auto choose = [&](bool cancel) {
             QTimer::singleShot(0, this, [&, cancel] {
                 auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
@@ -272,6 +281,8 @@ public:
                 if (cancel) {
                     dialog->reject();
                 } else {
+                    startsInDefaultFolder = dialog->directory().absolutePath() == directory_.text() &&
+                                            dialog->selectedFiles().value(0) == QDir(directory_.text()).filePath("output.mp4");
                     dialog->selectFile(output);
                     static_cast<QDialog*>(dialog)->accept();
                 }
@@ -280,8 +291,9 @@ public:
         };
         choose(false);
         const auto expected = output + ".mp4";
-        if (!usesQtDialog || QDir::cleanPath(output_.text()) != expected || QFileInfo::exists(expected)) {
+        if (!usesQtDialog || !startsInDefaultFolder || QDir::cleanPath(output_.text()) != expected || QFileInfo::exists(expected)) {
             QTextStream(stderr) << "Browse failed: explicit Qt dialog=" << usesQtDialog
+                                << ", writable default folder and filename selected=" << startsInDefaultFolder
                                 << ", output path matches=" << (QDir::cleanPath(output_.text()) == expected)
                                 << ", file already created=" << QFileInfo::exists(expected) << Qt::endl;
             return 1;

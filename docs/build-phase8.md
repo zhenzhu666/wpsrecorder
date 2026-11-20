@@ -1,10 +1,10 @@
 # Phase 8 基础版使用与验收
 
-本机和独立 Windows 使用同一个启动修复包 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8-start-fix.zip`。
+本机和独立 Windows 使用同一个输出恢复修复包 `work/delivery/wpsrecorder-basic-0.0.1-win-x64-phase8-output-recovery.zip`。
 
 ## 独立 Windows 验收
 
-在没有安装开发工具的独立 Windows 10/11 x64 上，将上面的启动修复包解压到新的可写目录。进入解压后的根目录，确保 `exe_cli/wpsrecorder_cli.exe` 存在。
+在没有安装开发工具的独立 Windows 10/11 x64 上，将上面的修复包解压到新的可写目录。进入解压后的根目录，确保 `exe_cli/wpsrecorder_cli.exe` 存在。
 
 1. 准备只显示合成内容的单屏，关闭其他可见内容。从解压目录打开 **Windows PowerShell**，将 [验收命令](../tests/acceptance/clean_windows.ps1) 全部复制并粘贴运行。脚本用置顶红绿测试画面覆盖主屏，调用任务书的主屏 CLI，录制默认无音频。保持测试画面在前台。
 2. 等到终端显示 `clean-windows.json` 路径。报告的 `passed` 为 `true` 表示 CLI 命令、录制状态和五个输出文件检查通过。若为 `false`，保留报告中的 `error`、退出码及原始输出。
@@ -13,7 +13,7 @@
 
 这次记录区分独立机器上的真实程序式 CLI、GUI 启动、内置预览及导出。开发机的干净 PATH 结果单独保存。
 
-修复包共 45 个条目，CRC 与文件哈希已校验，解压后在仅含 Windows 系统目录的进程 PATH 下查询 CLI 版本成功。ZIP 的 SHA256 为 `b94264daf760ddd3989d99e667b5c4af93ba3d244158d9e00c8be1fbba9fd3a7`。前一版四格式和剪辑的本机测试记录在 `work/runs/phase8/hardening-e-package-recheck-20261119-224031/package-smoke.json`。独立机器与集中用户验收待执行。
+修复包共 45 个条目，CRC 与文件哈希已校验，解压后在仅含 Windows 系统目录的进程 PATH 下查询 CLI 版本成功。ZIP 的 SHA256 为 `2926c89d6643108751410ea2e95b9c7738dc67a64424c21d27de9e4cfd8b911f`。前一版四格式和剪辑的本机测试记录在 `work/runs/phase8/hardening-e-package-recheck-20261119-224031/package-smoke.json`。独立机器与集中用户验收待执行。
 
 ## 任务书的无选择器 CLI
 
@@ -31,9 +31,9 @@
 
 ## 本机集中走查
 
-解压启动修复包，打开 `exe_cli/wpsrecorder.exe`。准备一个可写的输出目录，例如「视频」下的子目录，再打开一页只含测试文字的记事本，把主屏上的个人内容收起。全程可用 **No audio**。主屏直录、CLI、双路混音和四格式专项已有结果，本轮只走下面这一条 GUI 流程。
+解压输出恢复修复包，打开 `exe_cli/wpsrecorder.exe`。准备一个可写的输出目录，例如「视频」下的子目录，再打开一页只含测试文字的记事本，把主屏上的个人内容收起。全程可用 **No audio**。主屏直录、CLI、双路混音和四格式专项已有结果，本轮只走下面这一条 GUI 流程。
 
-保存路径若提示 **Cannot create files in…**，点 **Browse…** 选择有写权限的目录。本机 `D:\` 根目录返回 Windows 错误 5。授权小窗中的说明会根据 **Capture range** 提示使用「共享你的窗口」或「共享你的屏幕」。
+保存路径若提示 **Cannot create files in…**，点 **Browse…**。如果当前目录不能写，对话框会打开可用的默认目录并保留文件名。确认新位置后再点 Start。本机 `D:\` 根目录返回 Windows 错误 5。授权小窗中的说明会根据 **Capture range** 提示使用「共享你的窗口」或「共享你的屏幕」。
 
 1. **5 秒倒数并取消。** 用 **Video output → Browse…** 选择新文件 `cancel-test.mp4`，设 **Capture range → Window** 和 **Countdown (s) → 5**。点 **Start**，先在软件的窗口列表选记事本，再点 **Choose the requested window**，在 Windows 选择器的「共享你的窗口」里选同一个记事本。回到主界面看到数字后，趁倒数未结束点 **Cancel countdown**。应回到 **Idle**，目录里没有 `cancel-test.mp4` 或 `cancel-test.mp4.part`。
 2. **3 秒倒数后录一段区域视频。** 换新文件 `region-test.mp4`，设 **Region on primary display** 和 **Countdown (s) → 3**。点 **Start** 后拖出一个包含测试文字的矩形，松开鼠标确认选区。尽量把录屏主界面留在选区外。点 **Choose the primary display**，在 Windows 选择器左上角切到「共享你的屏幕」，选主显示器并确认。观察 `3 → 2 → 1`，之后应进入 **Recording**。录几秒后点 **Pause**，等两三秒核对计时停住，再点 **Resume**。录制中点 **Screenshot** 保存 `region-shot.png`，最后点 **Stop**。应成功落盘，录像和截图都只包含框内画面，文字比例正常。输出比例不同时，成片可能有黑边。
