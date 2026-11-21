@@ -3,7 +3,7 @@
 - 日期：2026-11-21，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder。开发保留在独立 Git 仓库，用户另授权将基础版源码阶段性提交到课程仓库。
-- **当前阶段** Phase 8 T028 完成。用户于 2026-11-21 明确确认基础版 B1–B6 验收通过，以本机走查作为本次验收。验收对应源码 `a44ab4d`；独立 Windows 未实测。T029–T030 待办，Phase 9 未开始。
+- **当前阶段** Phase 8 T028 已由用户验收，T029 已交接 OpenSpec，T030 正在验证并检查私有 GitHub 远端。基础版验收对应源码 `a44ab4d`，本次验收采用本机走查。Phase 9 未开始。
 - Phase 8 逐批进度见 [实施表](docs/phase8-hardening-plan.md)，本机及独立 Windows 使用 [同一交付包](docs/build-phase8.md)，证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - 2026-11-21 完成中文版 GUI 码率增量。Windows MCP 实测默认显示、手动保存重启、合成窗口录制与内置回放，相关回归 5/5。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
@@ -21,7 +21,7 @@
 - Phase 1技术验证：五格式生成/结构/完整解码通过；四视频各300帧、音频解码、5秒seek和Qt图像交接通过；常规及全新构建目录Release编译/CTest均3/3通过。错误依赖目录/篡改文件拒绝回归通过。
 - 播放路线决定：Qt原生四格式探针未通过，权限对照亦未解决；用户现已确认FFmpeg解码+Qt输出。未验证完整播放器、音频输出或倍速UI，后续仍需实现。
 - 阶段复核：1项Important已按失败反例修复并全量回归；Minor为固定Release探针路径，当前只验收串行Release；无Critical发现。详情及代价在阶段报告，不另建台账。
-- 当前规范：[Spec Kit 需求](specs/001-recording-mvp/spec.md)；工程原则见宪法。
+- 当前产品规范：`openspec/specs/`。入口、旧需求映射与冻结记录见 [OpenSpec 交接](docs/handoff.md)，工程原则见 [工程宪法](.specify/memory/constitution.md)。
 - MVP：完整 B1-B6；全部六项进阶在总范围，交接后以 OpenSpec 分组实施。
 - 已确认：Qt 5.15.11 Widgets、Windows 原生采集、直接调用 FFmpeg 库、GUI/CLI 共用后台录制进程；Windows 10 1903+ / Windows 11 x64。
 - 已确认：MP4、MOV、AVI、FLV 均支持；WAV 仅音频。离线中文字幕；输入旁白稿、本地合成、音色/语速/音量可调及原声混音；模型随交付准备。
@@ -30,9 +30,9 @@
 - 量化质量目标：100ms 音画偏差、一帧剪辑误差等为候选，尚未冻结。Phase 8 的默认系统回环同步已实测，详见 docs/acceptance.md。
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
-- OpenSpec：未初始化、未交接、Spec Kit 尚未冻结。
+- OpenSpec：通过原生 1.15.0 初始化，B1–B6 基线已建立。旧 Spec Kit 产品文档按 [SHA256 清单](docs/spec-kit-frozen.json) 冻结。
 - Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
 - **课程阶段交付** 2026-11-21 将 B1–B6 源码、CMake 工程、测试和文档推送到课程仓库 `chenyulin` 的 `master`，目录为 `ClassExamProject/wpsrecorder`。提交 `ba084651f091953cd6dbfb2dfaefd6faeb2e5bf2` 与远程一致。推送前在课程目录重新构建 GUI 和 CLI，CLI 报 `0.0.1`，代表性 CTest 5/5；暂存区 111 份文本无可执行文件、压缩包或录制样片。验证和远端证据见 `work/runs/phase8/course-snapshot-20261121-110056/`。
-- **后续状态** T029–T030 的 OpenSpec 交接和独立项目私库推送仍待处理。主屏长录的本机证据和历史例外见[验收矩阵](docs/acceptance.md#phase-8-基础-mvp-闸门)。
+- **后续状态** T030 本机产品回归、已知限制和私库推送见 [OpenSpec 交接](docs/handoff.md)。

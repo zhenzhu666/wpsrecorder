@@ -1,8 +1,8 @@
 # wpsrecorder 项目约定
 
-## 当前任务边界（2026-11-10）
+## 当前任务边界（2026-11-21）
 
-用户已验收 Phase 7，并明确开始 Phase 8 T028–T030。先核对 B1–B6 证据并补测，闸门通过后才交接 OpenSpec、冻结 Spec Kit 并核实私有仓库。
+用户已确认 B1–B6 基础版本机验收。当前执行 Phase 8 T029–T030，交接 OpenSpec、冻结 Spec Kit、验证并核对独立私有 GitHub 仓库。
 本阶段使用合成画面与专用纯色测试窗口。全屏验证仅可在已明确授权、只显示合成内容的测试桌面执行。
 完成阶段检查和回归后交用户复核，等待进一步指令。Phase 9 尚未授权。
 
@@ -16,7 +16,7 @@
 
 ## 规范与状态
 
-- 当前产品行为唯一来源：specs/001-recording-mvp/spec.md；接口细节见同目录 contracts/，验收映射见 docs/acceptance.md。
+- 当前产品行为唯一来源：openspec/specs/；规范、需求及测试的对应关系见 docs/handoff.md，历史验收证据见 docs/acceptance.md。specs/001-recording-mvp/ 按 docs/spec-kit-frozen.json 冻结。
 - 工程原则来源：.specify/memory/constitution.md；运行状态只维护 PROJECT_WORKFLOW.md。
 - MVP 为完整 B1-B6；全部进阶在总范围中，MVP 验证后通过 OpenSpec 逐项交付，不删项也不提前宣称完成。
 - MVP 通过后一次性交接 OpenSpec：仅将已验证行为建立基线，建立需求-测试映射，记录原 Spec Kit 产品材料 SHA256 并冻结。此后 openspec/specs/ 是唯一产品行为来源；工程宪法继续生效，冻结材料仅作历史。

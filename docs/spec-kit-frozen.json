@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "frozen_base": "9d126d4eb58a9f1e54abafa5aaf968232f49b56c",
+  "scope": "specs/001-recording-mvp",
+  "files": [
+    {
+      "path": "specs/001-recording-mvp/checklists/requirements.md",
+      "sha256": "a7ac12d4cfa3f34dc0057259d7d3fa2d06674094f8f2c88adabe7e3ecdfb15fc"
+    },
+    {
+      "path": "specs/001-recording-mvp/contracts/cli.md",
+      "sha256": "fdd7d3bfc015eff1129b3c2c943f2b3b904491912c8032f142086fc4a87bc236"
+    },
+    {
+      "path": "specs/001-recording-mvp/data-model.md",
+      "sha256": "fb6345d427ee75aea3d68e29fbc2d7b6bc06157745706bc6dbea81a06b9f6699"
+    },
+    {
+      "path": "specs/001-recording-mvp/plan.md",
+      "sha256": "ad05b55517626960be66f47e3c3668eccf6f3a746bbb6a99794ba0e10804a069"
+    },
+    {
+      "path": "specs/001-recording-mvp/quickstart.md",
+      "sha256": "f94e8dd8ff9b499c89618cbfe92dad7ff187baefdf35ba29d19f418c2488927f"
+    },
+    {
+      "path": "specs/001-recording-mvp/research.md",
+      "sha256": "ccb4befe6ae0f632ddd941e86f7bc5770170aaab8a513bec428c6c8e6945989b"
+    },
+    {
+      "path": "specs/001-recording-mvp/spec.md",
+      "sha256": "dbf1a5722ea0fd3667938ca04186c50809b31f19911afac003cac61bba875646"
+    },
+    {
+      "path": "specs/001-recording-mvp/tasks.md",
+      "sha256": "6366cf5356c2c8dd5b7ddab30f0f92f64ce24bb10d5bc7aa4460a5601cf8fb6d"
+    }
+  ]
+}
