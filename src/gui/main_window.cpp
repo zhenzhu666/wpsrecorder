@@ -2,6 +2,7 @@
 #include "gui/region_selector.h"
 #include "gui/editor_widget.h"
 #include "gui/gui_text.h"
+#include "recording/options.h"
 #include "support/settings.h"
 #include "support/output_file.h"
 #include <QtCore/QDir>
@@ -82,6 +83,11 @@ public:
         form->addRow(tr("Resolution"), resolution);
         fps_.setRange(1, 120);
         form->addRow(tr("FPS"), &fps_);
+        bitrate_.setObjectName("videoBitrate");
+        bitrate_.setRange(0, maxVideoBitrateKbps);
+        bitrate_.setSpecialValueText(tr("Automatic"));
+        bitrate_.setToolTip(tr("Set 0 for automatic bitrate. The actual bitrate depends on the video content."));
+        form->addRow(tr("Video bitrate (kbps)"), &bitrate_);
         target_.addItem(tr("Primary display"), "display");
         target_.addItem(tr("Window"), "window");
         target_.addItem(tr("Region on primary display"), "region");
@@ -113,6 +119,7 @@ public:
         width_.setValue(settings.resolution.width());
         height_.setValue(settings.resolution.height());
         fps_.setValue(settings.fps);
+        bitrate_.setValue(settings.bitrateKbps);
         audio_.setCurrentIndex(audio_.findData(settings.audio));
         countdown_.setCurrentText(QString::number(settings.countdown));
         output_.setText(initialOutput);
@@ -137,7 +144,7 @@ public:
             const RecorderSettings settings{
                 directory.isEmpty() ? QString() : QDir(directory).absolutePath(),
                 QSize(width_.value(), height_.value()), fps_.value(),
-                audio_.currentData().toString(), countdown_.currentText().toInt()};
+                audio_.currentData().toString(), countdown_.currentText().toInt(), bitrate_.value()};
             const auto error = saveSettings(settingsFile_, settings);
             showDiagnostic(message_, error, tr("Settings saved"));
         });
@@ -184,9 +191,13 @@ public:
         const auto labels = findChildren<QLabel*>();
         const bool labeled = std::any_of(labels.cbegin(), labels.cend(),
                                         [](const QLabel* label) { return label->text() == "视频保存路径"; });
+        const auto* bitrate = findChild<QSpinBox*>("videoBitrate");
+        const bool bitrateLabeled = std::any_of(labels.cbegin(), labels.cend(),
+            [](const QLabel* label) { return label->text() == "视频码率（kbps）"; });
         QFileDialog dialog;
         dialog.setOption(QFileDialog::DontUseNativeDialog);
-        if (!labeled || start_.text() != "开始录制" || state_.text() != "空闲" ||
+        if (!labeled || !bitrateLabeled || !bitrate || bitrate->value() != 0 || bitrate->text() != "自动" ||
+            start_.text() != "开始录制" || state_.text() != "空闲" ||
             target_.itemText(2) != "主屏幕区域" || media_.text() != "回放与剪辑" ||
             !dialog.labelText(QFileDialog::FileName).contains("文件名")) {
             QTextStream(stderr) << "Simplified Chinese GUI or Qt dialog translation is missing" << Qt::endl;
@@ -361,11 +372,14 @@ public:
 
     int verifySettings(bool write) {
         const auto expectedDirectory = QFileInfo(settingsFile_).absolutePath();
+        auto* bitrate = findChild<QSpinBox*>("videoBitrate");
+        if (!bitrate || (write && bitrate->value() != 0)) return 1;
         if (write) {
             directory_.setText(expectedDirectory);
             width_.setValue(1280);
             height_.setValue(720);
             fps_.setValue(24);
+            bitrate->setValue(2500);
             audio_.setCurrentIndex(audio_.findData("system"));
             countdown_.setCurrentText("5");
             save_.click();
@@ -373,7 +387,7 @@ public:
         }
         return directory_.text() == expectedDirectory && width_.value() == 1280 &&
                height_.value() == 720 && fps_.value() == 24 && audio_.currentData() == "system" &&
-               countdown_.currentText() == "5" ? 0 : 1;
+               countdown_.currentText() == "5" && bitrate->value() == 2500 ? 0 : 1;
     }
 #endif
 
@@ -607,6 +621,7 @@ private:
         options.width = synthetic ? 320 : width_.value();
         options.height = synthetic ? 240 : height_.value();
         options.fps = synthetic ? 15 : fps_.value();
+        if (bitrate_.value() > 0) options.bitrateKbps = bitrate_.value();
         options.audio = audio_.currentData().toString();
         options.countdownSeconds = countdown_.currentText().toInt();
         if (const auto error = validateOptions(options); !error.isEmpty()) {
@@ -617,6 +632,7 @@ private:
                          "--res", QString("%1x%2").arg(options.width).arg(options.height),
                          "--fps", QString::number(options.fps),
                          "--countdown", QString::number(options.countdownSeconds)};
+        if (options.bitrateKbps) args << "--bitrate" << QString::number(bitrate_.value());
         if (!appendTarget(args)) return;
         if (synthetic) args << "--pick-target";
         showDiagnostic(message_, {});
@@ -677,7 +693,7 @@ private:
 
     QLineEdit output_;
     QLineEdit directory_;
-    QSpinBox width_, height_, fps_;
+    QSpinBox width_, height_, fps_, bitrate_;
     QComboBox target_;
     QComboBox audio_;
     QComboBox countdown_;

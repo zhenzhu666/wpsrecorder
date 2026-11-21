@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "recording/options.h"
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QSettings>
@@ -23,6 +24,8 @@ RecorderSettings loadSettings(const QString& path) {
     if (QStringList{"none", "mic", "system", "mix"}.contains(audio)) result.audio = audio;
     const auto countdown = ini.value("countdown").toInt();
     if (countdown == 3 || countdown == 5) result.countdown = countdown;
+    const auto bitrate = ini.value("bitrateKbps").toInt();
+    if (bitrate > 0 && bitrate <= maxVideoBitrateKbps) result.bitrateKbps = bitrate;
     return result;
 }
 
@@ -34,6 +37,7 @@ QString saveSettings(const QString& path, const RecorderSettings& settings) {
     ini.setValue("fps", settings.fps);
     ini.setValue("audio", settings.audio);
     ini.setValue("countdown", settings.countdown);
+    ini.setValue("bitrateKbps", settings.bitrateKbps);
     ini.sync();
     return ini.status() == QSettings::NoError ? QString() : QString("Could not save settings");
 }

@@ -39,7 +39,7 @@ QString VideoWriter::open(const RecordingOptions& options, qint64 testWriteLimit
 }
 
 QString VideoWriter::openVideo(const RecordingOptions& options, AVCodecID id) {
-    if (options.fps < 1 || options.fps > 240 || options.bitrateKbps.value_or(0) > 1000000)
+    if (options.fps < 1 || options.fps > 240 || options.bitrateKbps.value_or(0) > maxVideoBitrateKbps)
         return "Frame rate or bitrate is outside the encoder range";
     const AVCodec* encoder = id == AV_CODEC_ID_H264 ? avcodec_find_encoder_by_name("libx264")
                                                    : avcodec_find_encoder(id);

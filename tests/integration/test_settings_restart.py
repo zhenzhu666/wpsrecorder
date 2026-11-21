@@ -35,11 +35,11 @@ def main():
             assert result.returncode == 0, result
         data = settings.read_text(encoding='utf-8')
         assert 'resolution=@Size(1280 720)' in data and 'fps=24' in data
-        assert 'audio=system' in data and 'countdown=5' in data
+        assert 'audio=system' in data and 'countdown=5' in data and 'bitrateKbps=2500' in data
         report = dict(region_drag=True, browse_output=True, start_output_recovery=True, screenshot_output_recovery=True,
                       simplified_chinese=True,
                       processes=2, width=1280, height=720, fps=24, audio='system',
-                      countdown=5, settings_sha256=sha(settings))
+                      countdown=5, bitrate_kbps=2500, settings_sha256=sha(settings))
     (args.evidence / 'gui-settings.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report))
 

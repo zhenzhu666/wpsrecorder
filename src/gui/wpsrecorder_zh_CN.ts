@@ -28,6 +28,18 @@
       <translation>帧率（FPS）</translation>
     </message>
     <message>
+      <source>Video bitrate (kbps)</source>
+      <translation>视频码率（kbps）</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>自动</translation>
+    </message>
+    <message>
+      <source>Set 0 for automatic bitrate. The actual bitrate depends on the video content.</source>
+      <translation>设为 0 使用自动码率。实际码率取决于录制内容。</translation>
+    </message>
+    <message>
       <source>Primary display</source>
       <translation>主屏幕</translation>
     </message>

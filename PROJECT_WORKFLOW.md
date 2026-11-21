@@ -5,6 +5,7 @@
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder；独立仓库，不修改现有课程仓库。
 - **当前阶段** Phase 8 T028 本机用户验收中。用户已确认录制、内置回放和剪辑导出可用，并复验通过浏览选路径、录像落盘和播放。Windows MCP 已完成合成窗口 GUI 技术自验，并在中文版补测保存路径恢复、主屏框选、倒计时、区域成片及内置回放。任务书的无选择器 CLI 定时和后台录制已在本机实测通过。独立 Windows 未验证。
 - Phase 8 逐批进度见 [实施表](docs/phase8-hardening-plan.md)，本机及独立 Windows 使用 [同一交付包](docs/build-phase8.md)，证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
+- 2026-11-21 完成中文版 GUI 码率增量。Windows MCP 实测默认显示、手动保存重启、合成窗口录制与内置回放，相关回归 5/5，等待用户复验。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
 - Phase 6 复跑与证据见 [运行与验证](docs/build-phase6.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-6-五格式播放与剪辑)。原始证据在 work/runs/phase6/ 和 work/runs/formats/。
 - Phase 5 复跑与证据见 [运行与验证](docs/build-phase5.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-5-范围截图与设置)。原始证据在 work/runs/phase5/。

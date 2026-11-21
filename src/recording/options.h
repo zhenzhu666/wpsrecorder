@@ -4,6 +4,8 @@
 #include <optional>
 
 namespace wpsrecorder {
+constexpr int maxVideoBitrateKbps = 1000000;
+
 struct RecordingOptions {
     QString target = "display";
     int displayIndex = 0;
