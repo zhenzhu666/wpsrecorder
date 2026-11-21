@@ -33,6 +33,16 @@ OpenSpec 1.15.0 使用原生命令 `openspec init --tools codex --no-animation -
 
 回归以通过本机用户验收的基础版为准。已知的本机程序式窗口捕获拒绝访问保留在全量结果中。此前 GUI 通过 Windows 选择器实录，CLI 无选择器主屏走 DXGI 实录均有证据。独立 Windows 本次未实测。
 
+| 本机执行 | 实际结果 |
+|---|---|
+| `openspec validate --all --strict --no-interactive --json` | 原生 1.15.0，退出 0，6 份基线通过，无警告或活动变更 |
+| 冻结和映射检查 | 8 份 Spec Kit 文档哈希与交接前 Git 文件一致，27 份原生文件未改动。24 项旧需求覆盖 18 项 OpenSpec 要求，映射的 CTest 名称和链接均已核对 |
+| `cmake --build work/build-phase8 --config Release --parallel 1 -- /nr:false` | CMake 3.28.1、MSVC 19.44，退出 0 |
+| `ctest --test-dir work/build-phase8 -C Release --output-on-failure` | 15/16，退出 8。唯一失败为 `phase3.wgc_test_window` 的本机 `0x80070005` |
+| `ctest --test-dir work/build-phase8 -C Release --output-on-failure -E '^phase3\.wgc_test_window$'` | 15/15，退出 0 |
+
+原生严格校验和本机已验收范围的回归通过。此次交接沿用 T028 的本机验收口径，保留程序式窗口捕获的失败证据。
+
 运行日志、工具版本和退出码位于本地 `work/runs/phase8/handoff-20261121-110921/`。出于交付约定，录制和打包产物由本地单独保管。
 
 ## 后续维护
