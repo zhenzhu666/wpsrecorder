@@ -34,4 +34,5 @@
 - Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
-- **交付范围** 本次先将 B1–B6 源码、构建工程和文档提交到课程仓库。后续 OpenSpec 交接和独立项目私库推送仍按 T029–T030 处理。主屏长录的本机证据和历史例外见[验收矩阵](docs/acceptance.md#phase-8-基础-mvp-闸门)。
+- **课程阶段交付** 2026-11-21 将 B1–B6 源码、CMake 工程、测试和文档推送到课程仓库 `chenyulin` 的 `master`，目录为 `ClassExamProject/wpsrecorder`。提交 `ba084651f091953cd6dbfb2dfaefd6faeb2e5bf2` 与远程一致。推送前在课程目录重新构建 GUI 和 CLI，CLI 报 `0.0.1`，代表性 CTest 5/5；暂存区 111 份文本无可执行文件、压缩包或录制样片。验证和远端证据见 `work/runs/phase8/course-snapshot-20261121-110056/`。
+- **后续状态** T029–T030 的 OpenSpec 交接和独立项目私库推送仍待处理。主屏长录的本机证据和历史例外见[验收矩阵](docs/acceptance.md#phase-8-基础-mvp-闸门)。
