@@ -45,6 +45,15 @@ OpenSpec 1.15.0 使用原生命令 `openspec init --tools codex --no-animation -
 
 运行日志、工具版本和退出码位于本地 `work/runs/phase8/handoff-20261121-110921/`。出于交付约定，录制和打包产物由本地单独保管。
 
+### 私有 GitHub 核对
+
+- 新建 [zhenzhu666/wpsrecorder](https://github.com/zhenzhu666/wpsrecorder) 时显式指定私有，GitHub 返回 HTTP 201。推送前以认证 API 确认归属为个人账号 `zhenzhu666`，`private=true`、`visibility=private` 且有推送权限。Git 仓库为空。
+- 首次推送前沿里程碑提交检查 64 个提交和 542 个不同文件内容对象，未发现凭据、二进制、录像样片或临时目录。只推送所验证的开发历史。
+- `git push origin HEAD:refs/heads/main` 成功。随后 `git ls-remote --exit-code origin refs/heads/main` 返回 `bc8399969698c7d2609e6b580fc3e9a6933b19a0`，与本地已验证里程碑一致。课程仓库提交仍为独立的 `ba08465`。
+- 本记录的文档补充也随本地后续提交快进到远端 `main`。该次核对的最终 SHA 和私有性证据见本地 `github-final.json`。
+
+T029 和 T030 已完成技术验证，等待用户确认 Phase 8 收尾。
+
 ## 后续维护
 
 后续获授权时，从 `openspec/specs/` 的当前基线出发，按项目内 OpenSpec 的提案、实现、测试和原生归档流程更新。全部进阶需求保存在冻结的 [Spec Kit 范围](../specs/001-recording-mvp/spec.md#functional-requirements)，进入相应阶段时转换为增量规范。Phase 8 只交接基础版。

@@ -3,7 +3,7 @@
 - 日期：2026-11-21，Asia/Shanghai。
 - 路径：V3 工程流程；Spec Kit → 完整基础 MVP → OpenSpec。
 - 项目目录：D:\2026_jinshan\ClassExamProject\wpsrecorder。开发保留在独立 Git 仓库，用户另授权将基础版源码阶段性提交到课程仓库。
-- **当前阶段** Phase 8 T028 已由用户验收，T029 已交接 OpenSpec，T030 正在验证并检查私有 GitHub 远端。基础版验收对应源码 `a44ab4d`，本次验收采用本机走查。Phase 9 未开始。
+- **当前阶段** Phase 8 T028 已由用户验收，T029–T030 已完成 OpenSpec 交接、验证及私有仓库推送，等待用户确认 Phase 8 收尾。基础版验收对应源码 `a44ab4d`，验收采用本机走查。Phase 9 未开始。
 - Phase 8 逐批进度见 [实施表](docs/phase8-hardening-plan.md)，本机及独立 Windows 使用 [同一交付包](docs/build-phase8.md)，证据映射见 [验收矩阵](docs/acceptance.md)。原始输出在 work/runs/phase8/。
 - 2026-11-21 完成中文版 GUI 码率增量。Windows MCP 实测默认显示、手动保存重启、合成窗口录制与内置回放，相关回归 5/5。
 - Phase 7 复跑与证据见 [运行与恢复](docs/build-phase7.md) 和 [阶段报告](docs/bootstrap-verification.md#phase-7-异常稳定性与基础交付)。本地 ZIP 和原始证据在 work/delivery/ 和 work/runs/phase7/。
@@ -31,8 +31,8 @@
 - 实际初始化与环境证据：见 docs/bootstrap-verification.md；原始输出留在被忽略的 work/bootstrap/。
 - 本轮文档检查：原生 Spec Kit 前置、17 份文档、30 项需求映射及 27 份原生哈希通过。FFmpeg 已在项目内准备，语音模型尚未准备。
 - OpenSpec：通过原生 1.15.0 初始化，B1–B6 基线已建立。旧 Spec Kit 产品文档按 [SHA256 清单](docs/spec-kit-frozen.json) 冻结。
-- Git：当前在 phase-8-mvp-gate，保留此前各阶段分支和 main。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。尚无远程。
+- Git：本地开发分支 `phase-8-mvp-gate`，独立 GitHub 私有仓库 [zhenzhu666/wpsrecorder](https://github.com/zhenzhu666/wpsrecorder) 的 `main` 已核对。历史提交与后续批次见 [Git 分阶段提交计划](docs/git-commit-plan.md)。
 - 恢复：仅有初始化快照，尚未执行代码/输入配对恢复演练；办法见 quickstart.md。
 - 学习检查：未进行；后续首条真实闭环时安排一次核心数据流讲解，不替用户标记掌握。
 - **课程阶段交付** 2026-11-21 将 B1–B6 源码、CMake 工程、测试和文档推送到课程仓库 `chenyulin` 的 `master`，目录为 `ClassExamProject/wpsrecorder`。提交 `ba084651f091953cd6dbfb2dfaefd6faeb2e5bf2` 与远程一致。推送前在课程目录重新构建 GUI 和 CLI，CLI 报 `0.0.1`，代表性 CTest 5/5；暂存区 111 份文本无可执行文件、压缩包或录制样片。验证和远端证据见 `work/runs/phase8/course-snapshot-20261121-110056/`。
-- **后续状态** T030 本机产品回归、已知限制和私库推送见 [OpenSpec 交接](docs/handoff.md)。
+- **Phase 8 收尾证据** OpenSpec 严格校验 6/6，冻结 SHA256 8/8。产品全量回归 15/16，仅已知程序式窗口 WGC 权限项失败，按本机验收范围复跑 15/15。验证命令、远端里程碑和复验入口见 [OpenSpec 交接](docs/handoff.md)。
