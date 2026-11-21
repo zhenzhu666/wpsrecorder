@@ -2,7 +2,7 @@
 
 金山企业课个人大作业：Windows 桌面录屏、声音录制、预览剪辑、字幕及离线旁白。
 
-**Phase 7 已验收。Phase 8 基础 MVP 闸门待补齐。**
+**B1–B6 基础版已通过本机用户验收。Phase 8 的 OpenSpec 交接和私库推送待完成。**
 基础 MVP 为完整 B1-B6；全部六项进阶都在交付范围。输出支持 MP4、MOV、AVI、FLV，
 WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿的本地语音合成，模型随交付准备。
 
@@ -31,7 +31,7 @@ WAV 作为纯音频导出。AI 采用离线中文识别和用户输入旁白稿�
 当前可复跑四种有声视频录制、内置播放、裁剪拆分合并和 WAV 纯音频导出。阶段进度和采集限制见项目状态。
 MVP 验证后才交接 OpenSpec；当前未初始化 OpenSpec，也没有冻结 Spec Kit。
 
-本目录是独立 Git 仓库，不嵌入现有学校仓库。源码交付结构为 ClassExamProject/wpsrecorder，
+本目录是独立开发仓库。课程源码交付结构为 ClassExamProject/wpsrecorder，
 最终源码工程和构建文件位于 src/，文档位于 docs/；根 ReadMe 大小写差异在 Windows 上不重复创建。
 GUI 必须名为 wpsrecorder.exe，CLI 必须名为 wpsrecorder_cli.exe。
 内部运行/评测目录 bin/ 及交付 ZIP 的 exe_cli/ 均为产物，不进入源码 Git。

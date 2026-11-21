@@ -13,7 +13,7 @@
 
 这次记录区分独立机器上的真实程序式 CLI、GUI 启动、内置预览及导出。开发机的干净 PATH 结果单独保存。
 
-当前中文版共 46 个条目，CRC 与文件哈希已校验。解压的 GUI 和 CLI 均与 Release 编译产物哈希一致，CLI 在仅含 Windows 系统目录的进程 PATH 下报版本 `0.0.1`。ZIP 的 SHA256 为 `ecdc4a1ccd9b4f24dedbb1ed7e633a7c0ad04f1fa3002349ceed908bb07a2975`。独立机器与集中用户验收待执行。
+当前中文版共 46 个条目，CRC 与文件哈希已校验。解压的 GUI 和 CLI 均与 Release 编译产物哈希一致，CLI 在仅含 Windows 系统目录的进程 PATH 下报版本 `0.0.1`。ZIP 的 SHA256 为 `ecdc4a1ccd9b4f24dedbb1ed7e633a7c0ad04f1fa3002349ceed908bb07a2975`。用户已确认以本机走查作为本次基础版验收，独立 Windows 步骤留作部署复测。
 
 ## 任务书的无选择器 CLI
 
